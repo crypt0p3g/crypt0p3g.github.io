@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>プロフィール | Ruslan Sayfiev（ルスラン・サイフィエフ）</title>
+  <meta name="description" content="ルスラン・サイフィエフのプロフィール。重要な業務を守るためのインフラ設計や検証の考え方、公開ツール、講演資料、執筆記事、監訳書、脆弱性の報告実績をまとめています。">
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../about.css">
+</head>
+<body id="top">
+  <a class="skip" href="#about">プロフィールへ移動</a>
+  <header>
+    <a class="wordmark" href="../../"><img width="32" height="32" src="../../mark.svg" alt="">crypt0p3g</a>
+    <nav aria-label="メインメニュー">
+      <a href="../../#writing">記事</a>
+      <a href="../../#talks">講演</a>
+      <a href="./" aria-current="page">プロフィール</a>
+      <a href="https://github.com/crypt0p3g">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="about">
+    <div class="profile">
+      <div>
+        <div class="languages"><a lang="en" href="../" hreflang="en">EN</a><b>日本語</b></div>
+        <h1>Ruslan Sayfiev</h1>
+        <p class="kana" lang="ja">ルスラン・サイフィエフ</p>
+        <p>2013年から日本でセキュリティの仕事をしています。イエラエではRed Teamを立ち上げ、現在は富士通でWindows、Active Directory、Azureを中心に、Red TeamテストやDetection Engineeringに取り組んでいます。</p>
+        <p>まず、お客様にとって止めてはいけない業務は何か。その業務を支えているのはどのシステムで、誰が設定を変更できるのか。そこから考えます。</p>
+        <p>たとえば、社員のPCから本番サーバには直接アクセスできないようにしているとします。では、同じ管理ツールから両方にソフトウェアを配布できるとしたら、そのツールを操作できるのは誰でしょうか。</p>
+        <p>こうした経路をお客様と一緒にたどり、設計どおりに攻撃を止められるかを検証します。対策を入れたあとも、別の経路で同じサーバにたどり着けないか。どこで気づき、何分で止められるのか。業務が止まった場合の復旧まで含めて考えます。</p>
+        <div class="links" aria-label="公開アカウント">
+          <a href="https://github.com/crypt0p3g">GitHub ↗</a>
+          <a href="https://qiita.com/cryptopeg">Qiita ↗</a>
+          <a href="https://speakerdeck.com/cryptopeg">Speaker Deck ↗</a>
+          <a href="https://www.linkedin.com/in/ruslan-sayfiev/">LinkedIn ↗</a>
+          <a href="https://x.com/cryptopeg">X ↗</a>
+        </div>
+      </div>
+      <div class="background">
+        <section class="jobs" aria-labelledby="work">
+        <h2 id="work">経歴</h2>
+        <ol>
+          <li><span>2026 – 現在</span><strong>Fujitsu Uvance Wayfinders</strong>Principal Consultant &amp; Red Team Architect</li>
+          <li><span>2018 – 2025</span><strong>GMO Cybersecurity by Ierae</strong>Director of Offensive Security</li>
+          <li><span>2013 – 2018</span><strong>Symantec Japan</strong>Security Consultant</li>
+        </ol>
+        </section>
+        <section class="credentials" aria-labelledby="certifications">
+          <h2 id="certifications">保有資格</h2>
+          <div class="certs">OSEE・OSCE3・GXPN</div>
+        </section>
+        <section class="credentials" aria-labelledby="recognition">
+          <h2 id="recognition">表彰・実績</h2>
+          <div>Microsoft Security Response Center</div>
+          <a href="https://www.microsoft.com/en-us/msrc/blog/2023/08/congratulations-to-the-msrc-2023-most-valuable-security-researchers">Most Valuable Security Researcher</a>
+          <div class="rank">2023年 年間ランキング <strong>Top 100</strong></div>
+        </section>
+      </div>
+    </div>
+    <section class="list" aria-labelledby="tools">
+      <h2 id="tools">公開ツール</h2>
+      <dl>
+        <div><dt><a href="https://github.com/crypt0p3g/adexsnap">adexsnap</a></dt>
+          <dd>LinuxやmacOSでADのスナップショットを取得し、出力した<code>.dat</code>ファイルをそのままAD Explorerで開けます。あとからAD CSも調べたくなったら、同じファイルから証明書テンプレートの情報をCertipy用に出力できるので、DCに再接続する必要はありません。</dd></div>
+        <div><dt><a href="https://github.com/crypt0p3g/adexview">adexview</a></dt>
+          <dd>AD Explorerのスナップショットをブラウザでオフライン検索できます。調査のたびに手作業で行っていたチェックも自動化しました。監査を一度実行すれば、LAPSのパスワード更新期限を過ぎた端末や、ESC1の候補となるAD CSの証明書テンプレートなどをまとめて確認できます。</dd></div>
+        <div><dt><a href="https://github.com/crypt0p3g/adnullenum">adnullenum</a></dt>
+          <dd>認証情報なしで、どこまでADの情報が見えるのか。SAMRでアカウントの列挙を拒否されても、LSARPCではドメインのSIDや信頼関係が分かることがあります。両方を一度に調べ、取得できた情報と拒否された操作を記録します。</dd></div>
+        <div><dt><a href="https://github.com/crypt0p3g/dpapi-toolkit">dpapi-toolkit</a></dt>
+          <dd>Windowsの資格情報ファイルをローカルのWeb画面にドロップすると、必要なDPAPIマスターキーが分かります。鍵があれば、Web画面でもCLIでもオフラインで復号できます。</dd></div>
+      </dl>
+    </section>
+    <section class="list" aria-labelledby="publications">
+      <h2 id="publications">記事・講演・トレーニング・書籍</h2>
+      <dl>
+        <div><dt>Fujitsu</dt><dd><h3 lang="ja"><a href="https://global.fujitsu/ja-JP/wayfinders/insight/tl-before-you-add-another-security-tool-20261218">「管理できる」を取り戻す</a></h3>
+          複雑化するIT環境でサイバー防衛力をどう立て直すか。<a href="https://global.fujitsu/en-global/wayfinders/insight/tl-before-you-add-another-security-tool-20261218" lang="en" hreflang="en">Before you add another security tool</a></dd></div>
+        <div><dt>Speaker Deck</dt><dd><h3 lang="ja"><a href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-ja">Red Team推奨セキュリティ構成</a></h3>
+          ハイブリッド環境とフルクラウド環境の構成例を紹介しています。<a href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-en" lang="en" hreflang="en">English slides</a></dd></div>
+        <div><dt>NewsPicks</dt><dd><h3 lang="ja"><a href="https://newspicks.com/news/15873930/body/">日本企業のセキュリティ対策をどう見直すか</a></h3>
+          佐藤丈師さんと一緒に取材を受けました（NewsPicks Brand Design）。</dd></div>
+        <div><dt>CODE BLUE 2026</dt><dd><h3><a href="https://codeblue.jp/program/time-table/day1-t1-09-pass-the-device/">Pass-the-Device</a></h3>
+          <a href="https://github.com/crypt0p3g/pass-the-device">講演資料（日本語・英語）、検証ツール、検知ルール</a></dd></div>
+        <div><dt>Interop Tokyo 2026</dt><dd><h3><a href="https://speakerdeck.com/cryptopeg/gong-ji-zhe-shi-dian-dekao-erudetection-engineering">攻撃者視点で考えるDetection Engineering</a></h3>
+          Red Teamテストで使った攻撃シナリオをもとに、検知ルールを作り、実際に検知できるかを確認するまでの流れを紹介しました。</dd></div>
+        <div><dt>CODE BLUE 2024</dt><dd><h3><a href="https://archive.codeblue.jp/2024/en/program/trainings/detail-01/">OffSec PEN-200</a></h3>
+          5日間のトレーニングを日本語で担当しました。</dd></div>
+        <div><dt>CooCooRooCon 2022</dt><dd><h3><a href="https://www.youtube.com/watch?v=g5ORhkecvPs">Hijacking VPN sessions</a></h3>
+          講演動画（英語）</dd></div>
+        <div><dt>O’Reilly Japan</dt><dd><h3 lang="ja"><a href="https://www.oreilly.co.jp/books/9784814401734/">詳解 Active Directory &amp; Windowsインフラ・ペネトレーションテスト</a></h3>
+          原著のテクニカルレビューと日本語版の監訳を担当しました。</dd></div>
+      </dl>
+    </section>
+    <section class="list" aria-labelledby="jp">
+      <h2 id="jp">その他の記事・登壇資料</h2>
+      <ul class="reading" lang="ja">
+        <li><a href="https://speakerdeck.com/cryptopeg/active-directorykoubou">Active Directory 攻防</a></li>
+        <li><a href="https://speakerdeck.com/cryptopeg/pentesutoniguan-surutips">ペンテストに関するTIPS</a></li>
+        <li><a href="https://www.youtube.com/watch?v=TzBleQoIENg">ペンテスターから見たセキュリティ脅威（GMO Developers Night）</a></li>
+        <li><a href="https://www.docswell.com/s/ierae/KQRMJE-ierae-night-2024-pt">Story of Microsoft OneDrive LPE</a></li>
+        <li><a href="https://gmo-cybersecurity.com/blog/htb-ctf-2024-bulwark-writeup/">HTB Business CTF 2024「Bulwark」解説と Active Directory の委任</a></li>
+        <li><a href="https://www.linkedin.com/pulse/中小企業のセキュリティで規模の小ささをどう活かすか-ruslan-sayfiev-jarzc/">中小企業のセキュリティで「規模の小ささ」をどう活かすか</a></li>
+      </ul>
+    </section>
+    <section class="list" aria-labelledby="disclosures">
+      <h2 id="disclosures">脆弱性の報告（一部）</h2>
+      <p>以下はDenis Faiustovと共同で報告した脆弱性です。</p>
+      <dl>
+        <div><dt>Sky</dt><dd><a href="https://jvn.jp/jp/JVN33423625/">SKYSEA Client View、SKYMEC IT Manager</a><span class="refs"><span>CVE-2026-66109</span><span>CVE-2026-68062</span><span>CVE-2026-68959</span><span>CVE-2026-68960</span></span></dd></div>
+        <div><dt>NEC</dt><dd><a href="https://jvn.jp/jp/JVN89009783/index.html">WebSAM WinShare</a> <small>川田柾浩氏も報告者として記載されています。</small><span class="refs"><span>CVE-2026-113362</span><span>CVE-2026-113363</span><span>CVE-2026-113364</span></span></dd></div>
+        <div><dt>日立製作所</dt><dd><a href="https://www.hitachi.co.jp/Prod/comp/soft1/security/info/vuls/hitachi-sec-2026-118/index.html">JP1/IT Desktop Management 2、JP1/NETM/DM</a><span class="refs"><span>CVE-2025-65115</span><span>CVE-2025-65116</span></span></dd></div>
+        <div><dt>マイクロソフト</dt><dd><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20817">Windows Error Reporting Service</a><span class="refs"><span>CVE-2026-20817</span></span></dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer><a href="../../">← ホーム</a><a href="#top">ページ上部へ ↑</a></footer>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelectorAll('a[href^="."]').forEach(link => link.pathname += 'index.html')
+    }
+  </script>
+</body>
+</html>

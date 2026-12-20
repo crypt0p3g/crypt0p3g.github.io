@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Ruslan Sayfiev — Security research</title>
+  <meta name="description" content="Ruslan Sayfiev on security architecture, red teaming and detection engineering. How to test defenses and protect critical business operations.">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body id="top">
+  <a class="skip" href="#writing">Skip to articles</a>
+  <header>
+    <a class="wordmark" href="#top"><img width="32" height="32" src="mark.svg" alt="">crypt0p3g</a>
+    <nav aria-label="Main">
+      <a href="#writing">Articles</a>
+      <a href="#talks">Talks</a>
+      <a href="about/">About</a>
+      <a href="https://github.com/crypt0p3g">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="name">
+      <div>
+        <h1 id="name">Ruslan Sayfiev</h1>
+        <p>If an attacker gets in, what has to keep running?</p>
+        <p>I help companies design and test their defenses around the systems they rely on. We trace how an attacker could get there, where we could stop them and how we’d recover.</p>
+      </div>
+      <img class="art" src="network.svg" width="460" height="285" alt="">
+    </section>
+    <section id="writing" aria-labelledby="articles">
+      <h2 id="articles">Articles</h2>
+      <!-- Add new articles above this one. Each entry has its own folder. -->
+      <article>
+        <div class="date"><time datetime="2026-12-18">Dec 2026</time><span>Fujitsu</span></div>
+        <div>
+          <h3><a href="https://global.fujitsu/en-global/wayfinders/insight/tl-before-you-add-another-security-tool-20261218">Before you add another security tool <span aria-hidden="true">↗</span></a></h3>
+          <p>A project ends, but its test server is still online. Who owns it? Who can still get in? Those questions get harder to answer as the infrastructure grows.</p>
+          <div class="links"><a href="https://global.fujitsu/en-global/wayfinders/insight/tl-before-you-add-another-security-tool-20261218">Read on Fujitsu ↗</a><a lang="ja" hreflang="ja" href="https://global.fujitsu/ja-JP/wayfinders/insight/tl-before-you-add-another-security-tool-20261218">日本語版「管理できる」を取り戻す ↗</a></div>
+        </div>
+      </article>
+      <article>
+        <div class="date"><time datetime="2026-11-07">Nov 2026</time><span>LinkedIn</span></div>
+        <div>
+          <h3><a href="https://www.linkedin.com/pulse/中小企業のセキュリティで規模の小ささをどう活かすか-ruslan-sayfiev-jarzc/" hreflang="ja">When being small helps with security <span aria-hidden="true">↗</span></a></h3>
+          <p>If you only have a handful of systems, it’s easier to find out who uses each one and what you can turn off. I’d start there.</p>
+          <div class="links"><a href="https://www.linkedin.com/pulse/中小企業のセキュリティで規模の小ささをどう活かすか-ruslan-sayfiev-jarzc/" hreflang="ja">Read on LinkedIn (Japanese) ↗</a></div>
+        </div>
+      </article>
+      <article>
+        <div class="date"><time datetime="2026-01-30">Jan 2026</time><span>NewsPicks</span></div>
+        <div>
+          <h3><a href="https://newspicks.com/news/15873930/body/" hreflang="ja">Rethinking how companies in Japan defend their systems <span aria-hidden="true">↗</span></a></h3>
+          <p>Say I get in with a stolen account. Why can I go straight to a server with sensitive data? In this interview, we talk about what a red team test can tell you about your network design.</p>
+          <div class="links"><a href="https://newspicks.com/news/15873930/body/" hreflang="ja">Read the interview on NewsPicks (Japanese) ↗</a></div>
+        </div>
+      </article>
+    </section>
+    <section id="talks" aria-labelledby="events">
+      <h2 id="events">Talks &amp; slides</h2>
+      <article>
+        <div class="date"><span>Speaker Deck</span><time datetime="2026">2026</time></div>
+        <div>
+          <h3><a href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-en">A Red Team reference security architecture <span aria-hidden="true">↗</span></a></h3>
+          <p>What can you still protect if an attacker takes over the domain? I walk through two designs, one hybrid and one fully in the cloud.</p>
+          <div class="links"><a href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-en">English slides ↗</a><a lang="ja" hreflang="ja" href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-ja">日本語スライド ↗</a></div>
+        </div>
+      </article>
+      <article>
+        <div class="date"><span>CODE BLUE</span><time datetime="2026">2026</time></div>
+        <div>
+          <h3><a href="https://codeblue.jp/en/program/time-table/day1-t1-09-pass-the-device/">Pass-the-Device <span aria-hidden="true">↗</span></a></h3>
+          <p>Can a VPN tell which device is actually connecting? I looked at how device trust can carry over to another machine.</p>
+          <div class="links"><a href="https://github.com/crypt0p3g/pass-the-device">Slides and tools <span aria-hidden="true">↗</span></a><a href="about/#publications">More talks &amp; publications →</a></div>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer><a href="about/">Ruslan Sayfiev</a><a lang="ja" hreflang="ja" href="about/ja/">日本語プロフィール</a><a href="https://www.linkedin.com/in/ruslan-sayfiev/">LinkedIn <span aria-hidden="true">↗</span></a><a href="#top">Back to top ↑</a></footer>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelectorAll('a[href^="about/"]').forEach(link => link.pathname += 'index.html')
+    }
+  </script>
+</body>
+</html>

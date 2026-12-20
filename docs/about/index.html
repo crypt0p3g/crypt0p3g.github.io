@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>About — Ruslan Sayfiev</title>
+  <meta name="description" content="Ruslan Sayfiev on security architecture, red teaming and protecting critical business operations. Selected tools, talks and publications.">
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="about.css">
+</head>
+<body id="top">
+  <a class="skip" href="#about">Skip to profile</a>
+  <header>
+    <a class="wordmark" href="../"><img width="32" height="32" src="../mark.svg" alt="">crypt0p3g</a>
+    <nav aria-label="Main">
+      <a href="../#writing">Articles</a>
+      <a href="../#talks">Talks</a>
+      <a href="./" aria-current="page">About</a>
+      <a href="https://github.com/crypt0p3g">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="about">
+    <div class="profile">
+      <div>
+        <div class="languages"><b>EN</b><a lang="ja" hreflang="ja" href="./ja/">日本語</a></div>
+        <h1>Ruslan Sayfiev</h1>
+        <p class="kana" lang="ja">ルスラン・サイフィエフ</p>
+        <p>I’ve worked in security in Japan since 2013. I built and led the red team at Ierae. Today I work on red teaming and detection engineering at Fujitsu, mostly with Windows, Active Directory and Azure.</p>
+        <p>I ask clients which operations they can’t afford to interrupt. Which systems keep those operations running, and who can make changes to them?</p>
+        <p>Take a production server that’s isolated from employee laptops. Can the same management tool still install software on both? If so, who has access to that tool?</p>
+        <p>We follow those paths together and test the assumptions behind the design. Once we close one route, I check whether I can still get to the same server another way. We check where the team would notice me, how quickly they could stop me and what it would take to restore the service.</p>
+        <div class="links" aria-label="Public profiles">
+          <a href="https://github.com/crypt0p3g">GitHub ↗</a>
+          <a href="https://qiita.com/cryptopeg">Qiita ↗</a>
+          <a href="https://speakerdeck.com/cryptopeg">Speaker Deck ↗</a>
+          <a href="https://www.linkedin.com/in/ruslan-sayfiev/">LinkedIn ↗</a>
+          <a href="https://x.com/cryptopeg">X ↗</a>
+        </div>
+      </div>
+      <div class="background">
+        <section class="jobs" aria-labelledby="work">
+        <h2 id="work">Experience</h2>
+        <ol>
+          <li><span>2026 – present</span><strong>Fujitsu Uvance Wayfinders</strong>Principal Consultant &amp; Red Team Architect</li>
+          <li><span>2018 – 2025</span><strong>GMO Cybersecurity by Ierae</strong>Director of Offensive Security</li>
+          <li><span>2013 – 2018</span><strong>Symantec Japan</strong>Security Consultant</li>
+        </ol>
+        </section>
+        <section class="credentials" aria-labelledby="certifications">
+          <h2 id="certifications">Certifications</h2>
+          <div class="certs">OSEE · OSCE3 · GXPN</div>
+        </section>
+        <section class="credentials" aria-labelledby="recognition">
+          <h2 id="recognition">Recognition</h2>
+          <div>Microsoft Security Response Center</div>
+          <a href="https://www.microsoft.com/en-us/msrc/blog/2023/08/congratulations-to-the-msrc-2023-most-valuable-security-researchers">Most Valuable Security Researcher</a>
+          <div class="rank">2023 — <strong>Top 100</strong></div>
+        </section>
+      </div>
+    </div>
+    <section class="list" aria-labelledby="tools">
+      <h2 id="tools">Tools I’ve built</h2>
+      <dl>
+        <div><dt><a href="https://github.com/crypt0p3g/adexsnap">adexsnap</a></dt>
+          <dd>Take an AD snapshot from Linux or macOS and open the <code>.dat</code> file in AD Explorer. You can also export AD CS template data from the same file for Certipy without reconnecting to the domain controller.</dd></div>
+        <div><dt><a href="https://github.com/crypt0p3g/adexview">adexview</a></dt>
+          <dd>Search an AD Explorer snapshot offline in your browser. I also automated the checks I kept doing by hand. A single audit flags machines overdue for LAPS password rotation and AD CS certificate templates worth checking for ESC1.</dd></div>
+        <div><dt><a href="https://github.com/crypt0p3g/adnullenum">adnullenum</a></dt>
+          <dd>A domain controller can block anonymous account enumeration over SAMR and still reveal the domain SID and trusts over LSARPC. One run shows what each interface returned and which requests it denied.</dd></div>
+        <div><dt><a href="https://github.com/crypt0p3g/dpapi-toolkit">dpapi-toolkit</a></dt>
+          <dd>Drop a Credential Manager file into the local web interface to see which DPAPI master key it needs. With the right key material, you can decrypt it offline. The same workflow is available on the command line.</dd></div>
+      </dl>
+    </section>
+    <section class="list" aria-labelledby="publications">
+      <h2 id="publications">Talks, teaching &amp; publications</h2>
+      <dl>
+        <div><dt>Fujitsu</dt><dd><h3><a href="https://global.fujitsu/en-global/wayfinders/insight/tl-before-you-add-another-security-tool-20261218">Before you add another security tool</a></h3>
+          Who manages each system and who still has access? <a href="https://global.fujitsu/ja-JP/wayfinders/insight/tl-before-you-add-another-security-tool-20261218" lang="ja" hreflang="ja">日本語版「管理できる」を取り戻す</a></dd></div>
+        <div><dt>Speaker Deck</dt><dd><h3><a href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-en">A Red Team reference security architecture</a></h3>
+          Two designs for protecting critical systems after a breach. <a href="https://speakerdeck.com/cryptopeg/red-team-recommended-architecture-ja" lang="ja" hreflang="ja">日本語版「Red Team推奨セキュリティ構成」</a></dd></div>
+        <div><dt>NewsPicks</dt><dd><h3><a href="https://newspicks.com/news/15873930/body/" hreflang="ja">Rethinking how companies in Japan defend their systems</a></h3>
+          A joint interview with NewsPicks Brand Design, in Japanese.</dd></div>
+        <div><dt>CODE BLUE 2026</dt><dd><h3><a href="https://codeblue.jp/en/program/time-table/day1-t1-09-pass-the-device/">Pass-the-Device</a></h3>
+          <a href="https://github.com/crypt0p3g/pass-the-device">English and Japanese slides, tools and detection rules</a></dd></div>
+        <div><dt>Interop Tokyo 2026</dt><dd><h3><a href="https://speakerdeck.com/cryptopeg/gong-ji-zhe-shi-dian-dekao-erudetection-engineering">Detection Engineering from an Attacker’s Perspective</a></h3>
+          How to turn a red team scenario into a detection you can test. Slides in Japanese.</dd></div>
+        <div><dt>CODE BLUE 2024</dt><dd><h3><a href="https://archive.codeblue.jp/2024/en/program/trainings/detail-01/">OffSec PEN-200</a></h3>
+          I taught the five-day course in Japanese.</dd></div>
+        <div><dt>CooCooRooCon 2022</dt><dd><h3><a href="https://www.youtube.com/watch?v=g5ORhkecvPs">Hijacking VPN sessions</a></h3>
+          Talk recording in English.</dd></div>
+        <div><dt>O’Reilly Japan</dt><dd><h3 lang="ja"><a href="https://www.oreilly.co.jp/books/9784814401734/">詳解 Active Directory &amp; Windowsインフラ・ペネトレーションテスト</a></h3>
+          I reviewed Denis Isakov’s original English book and supervised the Japanese translation.</dd></div>
+      </dl>
+    </section>
+    <section class="list" aria-labelledby="jp">
+      <h2 id="jp">More in Japanese</h2>
+      <ul class="reading" lang="ja">
+        <li><a href="https://speakerdeck.com/cryptopeg/active-directorykoubou">Active Directory 攻防</a></li>
+        <li><a href="https://speakerdeck.com/cryptopeg/pentesutoniguan-surutips">ペンテストに関するTIPS</a></li>
+        <li><a href="https://www.youtube.com/watch?v=TzBleQoIENg">ペンテスターから見たセキュリティ脅威（GMO Developers Night）</a></li>
+        <li><a href="https://www.docswell.com/s/ierae/KQRMJE-ierae-night-2024-pt">Story of Microsoft OneDrive LPE</a></li>
+        <li><a href="https://gmo-cybersecurity.com/blog/htb-ctf-2024-bulwark-writeup/">HTB Business CTF 2024「Bulwark」解説と Active Directory の委任</a></li>
+        <li><a href="https://www.linkedin.com/pulse/中小企業のセキュリティで規模の小ささをどう活かすか-ruslan-sayfiev-jarzc/">中小企業のセキュリティで「規模の小ささ」をどう活かすか</a></li>
+      </ul>
+    </section>
+    <section class="list" aria-labelledby="disclosures">
+      <h2 id="disclosures">Selected vulnerability disclosures</h2>
+      <p>Denis Faiustov and I reported these issues together.</p>
+      <dl>
+        <div><dt>Sky</dt><dd><a href="https://jvn.jp/en/jp/JVN33423625/index.html">SKYSEA Client View and SKYMEC IT Manager</a><span class="refs"><span>CVE-2026-66109</span><span>CVE-2026-68062</span><span>CVE-2026-68959</span><span>CVE-2026-68960</span></span></dd></div>
+        <div><dt>NEC</dt><dd><a href="https://jpn.nec.com/security-info/secinfo/nv26-006_en.html">WebSAM WinShare</a> <small>NEC also credits Masahiro Kawada.</small><span class="refs"><span>CVE-2026-113362</span><span>CVE-2026-113363</span><span>CVE-2026-113364</span></span></dd></div>
+        <div><dt>Hitachi</dt><dd><a href="https://www.hitachi.com/products/it/software/security/info/vuls/hitachi-sec-2026-118/index.html">JP1/IT Desktop Management 2 and JP1/NETM/DM</a><span class="refs"><span>CVE-2025-65115</span><span>CVE-2025-65116</span></span></dd></div>
+        <div><dt>Microsoft</dt><dd><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20817">Windows Error Reporting Service</a><span class="refs"><span>CVE-2026-20817</span></span></dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer><a href="../">← Home</a><a href="#top">Back to top ↑</a></footer>
+  <script>
+    if (location.protocol === 'file:') {
+      document.querySelectorAll('a[href^="."]').forEach(link => link.pathname += 'index.html')
+    }
+  </script>
+</body>
+</html>
