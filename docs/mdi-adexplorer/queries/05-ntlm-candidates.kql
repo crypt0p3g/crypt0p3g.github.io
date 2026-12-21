@@ -1,0 +1,18 @@
+let Queries = IdentityQueryEvents
+    | where Timestamp > ago(1d)
+    | where ActionType =~ "LDAP query"
+    | where isnotempty(IPAddress) and DeviceName == IPAddress
+    | where isnotempty(AccountUpn) and isnotempty(DestinationDeviceName)
+    | project QueryTime = Timestamp, ReportId, IPAddress,
+              UPN = tolower(AccountUpn), DC = tolower(DestinationDeviceName);
+IdentityLogonEvents
+| where Timestamp > ago(1d)
+| where Protocol =~ "Ntlm" and isnotempty(DeviceName)
+| where isnotempty(AccountUpn) and isnotempty(DestinationDeviceName)
+| project LogonTime = Timestamp, NtlmDeviceName = DeviceName,
+          UPN = tolower(AccountUpn), DC = tolower(DestinationDeviceName)
+| join kind=inner Queries on UPN, DC
+| where LogonTime between ((QueryTime - 120s) .. (QueryTime + 120s))
+| summarize DistinctQueryReports = dcount(ReportId),
+            FirstQuery = min(QueryTime), LastQuery = max(QueryTime)
+    by NtlmDeviceName, IPAddress, UPN, DC

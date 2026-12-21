@@ -35,6 +35,19 @@
       <h2 id="articles">Articles</h2>
       <!-- Add new articles above this one. Each entry has its own folder. -->
       <article>
+        <div class="date"><time datetime="2026-12">Dec 2026</time><span>43 min read</span></div>
+        <div>
+          <h3><a href="mdi-adexplorer/">Both MDI sensors were healthy.<br><em>Where did my ADExplorer query go?</em></a></h3>
+          <p>I sent two LDAP searches to the same domain controller. Both returned 249 objects. Only one showed up in Advanced Hunting.</p>
+          <div class="links">
+            <a class="primary" href="mdi-adexplorer/">Read article <span aria-hidden="true">→</span></a>
+            <a href="https://qiita.com/cryptopeg/items/3e85fe8065a458b4ae86" lang="ja" hreflang="ja">日本語版 <span aria-hidden="true">↗</span></a>
+            <a href="mdi-adexplorer/mdi-adexplorer.pdf">PDF</a>
+            <a href="mdi-adexplorer/mdi-hunts.zip" download>6 KQL queries <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+      </article>
+      <article>
         <div class="date"><time datetime="2026-12-18">Dec 2026</time><span>Fujitsu</span></div>
         <div>
           <h3><a href="https://global.fujitsu/en-global/wayfinders/insight/tl-before-you-add-another-security-tool-20261218">Before you add another security tool <span aria-hidden="true">↗</span></a></h3>
@@ -82,7 +95,7 @@
   <footer><a href="about/">Ruslan Sayfiev</a><a lang="ja" hreflang="ja" href="about/ja/">日本語プロフィール</a><a href="https://www.linkedin.com/in/ruslan-sayfiev/">LinkedIn <span aria-hidden="true">↗</span></a><a href="#top">Back to top ↑</a></footer>
   <script>
     if (location.protocol === 'file:') {
-      document.querySelectorAll('a[href^="about/"]').forEach(link => link.pathname += 'index.html')
+      document.querySelectorAll('a[href="mdi-adexplorer/"], a[href^="about/"]').forEach(link => link.pathname += 'index.html')
     }
   </script>
 </body>

@@ -1,0 +1,7 @@
+DeviceEvents
+| where Timestamp > ago(1d)
+| where ActionType =~ "LdapSearch"
+| extend A = todynamic(AdditionalFields)
+| where tostring(A.SearchFilter) contains "objectGUID=*"
+| project Timestamp, DeviceName, InitiatingProcessFileName, InitiatingProcessAccountName,
+          SearchFilter = tostring(A.SearchFilter)

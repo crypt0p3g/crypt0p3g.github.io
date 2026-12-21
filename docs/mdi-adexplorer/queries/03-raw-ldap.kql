@@ -1,0 +1,14 @@
+// Set the time range from before the connection to after the test.
+// Replace the sample DC names with your own.
+// For all events on one DC, keep only its FQDN and remove the entire "where Protocol" line.
+IdentityQueryEvents
+| where DestinationDeviceName in~ ("dc01.example.local", "dc02.example.local")
+| where Protocol =~ "Ldap" or ActionType =~ "LDAP query"
+| extend P = todynamic(AdditionalFields)
+| project Timestamp, IngestedAt = ingestion_time(), ReportId,
+          DestinationDeviceName, DeviceName, IPAddress, AccountUpn, AccountSid,
+          QueryType, InnerAction = tostring(P.ActionTypeInner),
+          BaseObject = tostring(P.BaseObject),
+          Scope = tostring(P.LdapSearchScope), Filter = tostring(P.SearchFilter),
+          Query, AdditionalFields
+| order by DestinationDeviceName asc, Timestamp asc

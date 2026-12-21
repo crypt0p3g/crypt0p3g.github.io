@@ -1,0 +1,6 @@
+// In Advanced Hunting, include time on either side of the test.
+IdentityDirectoryEvents
+| project Timestamp, ActionType, DestinationDeviceName,
+          AccountUpn, AccountName, AccountSid, TargetAccountUpn,
+          AdditionalFields, ReportId
+| order by Timestamp asc

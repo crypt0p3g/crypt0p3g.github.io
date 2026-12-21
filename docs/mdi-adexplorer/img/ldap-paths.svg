@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 482" width="1080" height="482" role="img" aria-labelledby="title desc">
+<title id="title">One LDAP filter, three paths to the DC</title><desc id="desc">Every path produced one matching row on v2.x and zero on v3.x. The relay ran ssh.exe. The client ran the script.</desc>
+<defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#446177"/></marker></defs>
+<style>text{font:18px Arial,sans-serif;fill:#152f43;text-anchor:middle}.meta{font:bold 15px Arial;letter-spacing:1px;fill:#506b7e}.b{font-weight:bold}.small{font-size:16px;fill:#38576a}.white{fill:white;font-weight:bold}.o{fill:#963b17;font-weight:bold;font-size:23px}.teal{fill:#06675e;font-weight:bold;font-size:23px}</style>
+<rect width="1080" height="482" fill="#fff"/><text x="30" y="44" style="font:bold 26px Arial;text-anchor:start">One LDAP filter, three paths to the DC</text>
+<text x="30" y="76" style="font:17px monospace;text-anchor:start;fill:#365971">(objectGUID=*)  /  domain root  /  WholeSubtree</text>
+<path d="M30 98H1050" stroke="#cadadf"/><text class="meta" x="179" y="132">QUERY ORIGIN</text><text class="meta" x="487" y="132">CONNECTION</text><text class="meta" x="746" y="132">TARGET</text>
+<text x="938" y="54" class="b">IdentityQueryEvents</text><text x="938" y="78" class="small">Matching rows</text>
+<text class="meta" x="878" y="132">v2.x</text><text class="meta" x="995" y="132">v3.x</text>
+<text x="35" y="204" class="meta">1</text>
+<rect x="64" y="158" width="225" height="80" fill="#d6efe8" rx="8"/>
+<text x="176" y="191" class="b">Managed endpoint</text>
+<text x="176" y="216" class="small">ADExplorer</text>
+<path d="M289 198H685" stroke="#446177" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="483" y="184" class="b">Direct · Kerberos</text>
+<rect x="688" y="158" width="116" height="80" fill="#173548" rx="8"/>
+<text x="746" y="191" class="white">DC</text>
+<text x="746" y="216" class="white">MDI</text>
+<rect x="824" y="158" width="108" height="80" fill="#d6efe8" rx="8"/>
+<text x="878" y="204" class="teal">1 row</text>
+<rect x="941" y="158" width="108" height="80" fill="#ffebe2" rx="8"/>
+<text x="995" y="204" class="o">0 rows</text>
+<text x="35" y="310" class="meta">2</text>
+<rect x="64" y="264" width="225" height="80" fill="#edf2f6" rx="8"/>
+<text x="176" y="297" class="b">Unmanaged client</text>
+<text x="176" y="322" class="small">Script</text>
+<path d="M289 304H385" stroke="#446177" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M578 304H685" stroke="#446177" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="632" y="290" class="small">NTLM</text>
+<text x="337" y="290" class="small">SOCKS</text>
+<rect x="388" y="264" width="190" height="80" fill="#d6efe8" rx="8"/>
+<text x="483" y="297" class="b">Managed relay</text>
+<text x="483" y="322" class="small">ssh.exe</text>
+<rect x="688" y="264" width="116" height="80" fill="#173548" rx="8"/>
+<text x="746" y="297" class="white">DC</text>
+<text x="746" y="322" class="white">MDI</text>
+<rect x="824" y="264" width="108" height="80" fill="#d6efe8" rx="8"/>
+<text x="878" y="310" class="teal">1 row</text>
+<rect x="941" y="264" width="108" height="80" fill="#ffebe2" rx="8"/>
+<text x="995" y="310" class="o">0 rows</text>
+<text x="35" y="416" class="meta">3</text>
+<rect x="64" y="370" width="225" height="80" fill="#edf2f6" rx="8"/>
+<text x="176" y="403" class="b">Unmanaged client</text>
+<text x="176" y="428" class="small">ADExplorer</text>
+<path d="M289 410H385" stroke="#446177" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M578 410H685" stroke="#446177" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="632" y="396" class="small">NTLM</text>
+<rect x="388" y="370" width="190" height="80" fill="#edf2f6" rx="8"/>
+<text x="483" y="416" class="b">Gateway</text>
+<rect x="688" y="370" width="116" height="80" fill="#173548" rx="8"/>
+<text x="746" y="403" class="white">DC</text>
+<text x="746" y="428" class="white">MDI</text>
+<rect x="824" y="370" width="108" height="80" fill="#d6efe8" rx="8"/>
+<text x="878" y="416" class="teal">1 row</text>
+<rect x="941" y="370" width="108" height="80" fill="#ffebe2" rx="8"/>
+<text x="995" y="416" class="o">0 rows</text>
+</svg>

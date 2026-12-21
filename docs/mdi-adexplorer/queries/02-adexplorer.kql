@@ -1,0 +1,10 @@
+IdentityQueryEvents
+| where ActionType =~ "LDAP query"
+| extend P = todynamic(AdditionalFields)
+| extend BaseObject   = replace_regex(tolower(tostring(P.BaseObject)), @"\s+", ""),
+         SearchScope  = tostring(P.LdapSearchScope),
+         SearchFilter = replace_regex(tolower(tostring(P.SearchFilter)), @"\s+", "")
+| where SearchScope =~ "WholeSubtree"
+| where SearchFilter == "(objectguid=*)"
+| where BaseObject matches regex @"^dc=[^,]+(,dc=[^,]+)+$"
+| project Timestamp, QueryType, DeviceName, IPAddress, AccountUpn, DestinationDeviceName, BaseObject

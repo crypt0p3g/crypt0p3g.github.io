@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Both MDI sensors were healthy. Where did my ADExplorer query go? | Ruslan Sayfiev</title>
+<meta name="author" content="Ruslan Sayfiev">
+<meta name="description" content="Two LDAP searches returned 249 objects each. Only one showed up in Defender XDR. A red team lab with MDI v2.x and v3.x, ADExplorer, BloodHound, event 1644 and six KQL queries.">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="article.css"><script defer src="article.js"></script>
+</head><body id="top">
+<a class="skip" href="#story">Skip to article</a><div id="progress"></div>
+<header><div class="bar"><a href="../about/index.html" class="brand" aria-label="Ruslan Sayfiev — About"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#123c40"/><path d="m7 9 7 7-7 7m10 0h8" stroke="#b2f6d9" fill="none" stroke-width="2.5"/></svg>Ruslan Sayfiev</a>
+<a class="edition" href="https://qiita.com/cryptopeg/items/3e85fe8065a458b4ae86" lang="ja" hreflang="ja">日本語版 <span aria-hidden="true">↗</span></a><div class="resources"><a href="../about/index.html">About</a><a href="article.md" download>Markdown</a><a href="mdi-hunts.zip" download>6 KQL queries</a><a href="mdi-adexplorer.pdf">PDF ↓</a></div></div></header>
+<main><div class="hero"><div class="eyebrow">Detection engineering <span>/</span> Active Directory</div>
+<h1>Both MDI sensors were healthy. <em>Where did my ADExplorer query go?</em></h1>
+<div class="meta">December 2026 <span>·</span> 43 min read <span>·</span> Lab notes</div></div>
+<details class="mobile"><summary>Contents</summary><nav><a href="#auditing"><small>01</small>Audit settings and the DSA</a><a href="#snapshot"><small>02</small>The snapshot hunt</a><a href="#two-queries"><small>03</small>Two queries, 249 objects</a><a href="#paths"><small>04</small>Which product alerted?</a><a href="#attribution"><small>05</small>Tracing the source</a><a href="#retest"><small>06</small>Test your own rule</a><a href="#appendix"><small>A</small>Deployment and GPOs</a></nav></details>
+<div class="layout" id="story">
+<article><p>“Did you see me take a snapshot of Active Directory?”</p>
+<p>Sometimes at a red team debrief, the defenders tell me the alert they expected never fired.</p>
+<p>If they use Microsoft Defender for Identity (MDI), I start with the domain controller (DC) I connected to. Did it have a sensor, and was Windows auditing enabled on it?</p>
+<p>“We have a GPO for that.” What if the Group Policy Object missed the one DC I used? Events still come in from the others, and MDI still raises alerts.</p>
+<p>In my lab I could see LDAP queries against the right DC in Advanced Hunting. What I couldn’t find was the one I’d just run.</p>
+<p>I set up two Active Directory (AD) domains, one with the MDI v2.x sensor and the other with v3.x, and took a snapshot of each with ADExplorer.</p>
+<p class="point">Both sensors showed Healthy. I was looking for ADExplorer’s initial search from the domain root, <code>(objectGUID=*)</code>. <strong>I found it in <code>IdentityQueryEvents</code> only in the v2.x lab.</strong></p>
+<p>I wanted to know what that meant for a rule I already had. First I had to sort out a mistake I’d made with Windows auditing.</p>
+<h2 id="auditing"><span class="number">Section 01</span>“We’ve configured auditing.” What did you check?<a href="#auditing" class="anchor" aria-label="Link to this heading">#</a></h2>
+<h3 id="i-meant-to-audit-writes-i-granted-them-instead">I meant to audit writes. I granted them instead.<a href="#i-meant-to-audit-writes-i-granted-them-instead" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I start on the DC that handled the request.</p>
+<div class="snippet"><div class="actions"><span>PowerShell</span><button type="button" data-copy="code-1" aria-live="polite">Copy</button></div><pre class="powershell" id="code-1"><code># Check the effective audit policy on this server.
+auditpol /get /category:*
+
+# If it differs from what you expected, check which GPOs applied.
+New-Item -ItemType Directory -Path C:\Temp -Force | Out-Null
+gpresult /h C:\Temp\rsop.html /scope computer</code></pre>
+</div><p><code>auditpol</code> tells me which audit policies are in effect on that server right now. If the output looks wrong, I use <code>gpresult</code> to check which GPOs actually applied to the computer. Did my audit GPO make it onto this DC? Are we configuring both the old category-level policies and the advanced subcategories?</p>
+<p>I could have stared at that <code>auditpol</code> output all day and still missed my mistake.</p>
+<p>Say I want to see a particular operation on an AD object in event 4662. Enabling <strong>Audit Directory Service Access</strong> is only part of it. I also need an entry in the object’s system access control list (SACL) that covers that operation.</p>
+<p>I opened the domain’s properties, went to <strong>Security → Advanced</strong>, added an entry for <strong>Everyone</strong> and went ahead with the tests.</p>
+<p>I only noticed what I’d done when I went back through the screenshots for this article.</p>
+<p><strong>I’d added an Allow entry for Everyone on the Permissions tab.</strong> I’d meant to use the Auditing tab.</p>
+<p>I’d given Everyone permission to perform the very writes I wanted to audit. I’m glad this was my lab.</p>
+<p>Here’s what I’d check in <strong>Active Directory Users and Computers</strong>. Turn on <strong>View → Advanced Features</strong>, open the domain’s properties, then go to <strong>Security → Advanced</strong>.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Tab</th>
+<th scope="col">What I check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Auditing</strong> (SACL)</td>
+<td>Principal, type (success or failure), <strong>Applies to</strong> and the specific operations to audit</td>
+</tr>
+<tr>
+<td><strong>Permissions</strong> (DACL)</td>
+<td>What I actually allowed or denied, which object classes it applies to and which child objects inherit it</td>
+</tr>
+</tbody>
+</table>
+</div><p>If you make the same mistake, adding the right audit entry leaves the original permission in place. Check where it propagated and remove the permission you granted by mistake.</p>
+<h3 id="what-does-v3x-configure-for-you">What does v3.x configure for you?<a href="#what-does-v3x-configure-for-you" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>With v2.x I configured Advanced Audit Policy, NTLM auditing and the domain root SACL myself. For v3.x, open <strong>Settings → Identities → General → Advanced features</strong> in the Defender portal. There are two switches here.</p>
+<figure><a href="img/advanced-features.png" aria-label="Enlarge image. Automatic Windows auditing configuration and automatic sensor activation are separate settings."><img src="img/advanced-features.png" alt="Automatic Windows auditing configuration and automatic sensor activation are separate settings." loading="lazy"></a><figcaption>Automatic Windows auditing configuration and automatic sensor activation are separate settings.</figcaption></figure>
+<ul>
+<li><strong>Automatic sensor v3.x activation</strong> activates the sensor on eligible servers.</li>
+<li><strong>Automatic Windows auditing configuration</strong> checks the supported Windows audit settings every 24 hours and configures what’s missing.</li>
+</ul>
+<p>If someone tells me the sensor came on automatically, I still check the other switch. A domain GPO can conflict with audit settings applied locally. The domain root SACL lives on an AD object, so replication and inheritance also matter.</p>
+<p>It works the other way around, too. Microsoft lists a <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/configure-windows-event-collection">known issue</a> where a v3.x health warning can persist even when auditing has been configured correctly by hand. Either way, I end up back on the DC.</p>
+<h3 id="did-you-set-up-a-dsa-after-installing-v2x">Did you set up a DSA after installing v2.x?<a href="#did-you-set-up-a-dsa-after-installing-v2x" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>There’s another setting that’s easy to miss. Try following Microsoft’s <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/install-sensor">v2.x installation instructions</a> from start to finish. You won’t come across a step to configure a Directory Service Account (DSA).</p>
+<p>Now open the <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/deploy-defender-identity">full deployment guide</a>. For v2.x, Windows event auditing is step 6. The DSA is step 7.</p>
+<p>I hadn’t configured a dedicated DSA in my v2.x lab either. The sensor was healthy. I could see LDAP queries. I even had MDI alerts. So what was I missing?</p>
+<p>The sensor itself queries AD, for example to look up an account it’s seen in traffic or in an event. Without a dedicated DSA, a v2.x sensor can still make LDAP lookups within its own domain. It <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/directory-service-accounts">needs a DSA</a> for things like looking up entities in another domain or using SAM-R to retrieve the membership of a machine’s local Administrators group. <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/deploy-sensor-v3">The v3.x sensor uses LocalSystem for AD lookups</a>.</p>
+<p>So far I’ve been checking settings. Let’s change something in AD and see if I can piece it back together afterwards.</p>
+<h3 id="add-a-user-to-a-group-now-take-them-out-again">Add a user to a group. Now take them out again.<a href="#add-a-user-to-a-group-now-take-them-out-again" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>Imagine getting an alert that someone added a user to Domain Admins. You open the group, and the user is already gone.</p>
+<p>You already know the user was added. What if you want to flag accounts that get added and removed within minutes? That’s why I checked whether MDI would show me both changes.</p>
+<p>To try this in your lab, pick one writable DC and a test global security group that grants no privileges. Add a test user, confirm the change, then remove the user through the same DC.</p>
+<p>I check the Security log on that DC first. With success auditing for <strong>Audit Security Group Management</strong>, I’m looking for event 4728 for the addition and 4729 for the removal. For each, I check who made the change, the group and the member. The audit requirements here differ from those for 4662.</p>
+<p>Then I open <a href="https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identitydirectoryevents-table"><code>IdentityDirectoryEvents</code></a> in Advanced Hunting for the same time window. I start without filtering on <code>ActionType</code> or guessing which column holds the group name.</p>
+<div class="snippet"><div class="actions"><span>KQL</span><a href="queries/01-group-membership.kql" download="01-group-membership.kql">Save .kql</a><button type="button" data-copy="code-2" aria-live="polite">Copy</button></div><pre class="kusto" id="code-2"><code>// In Advanced Hunting, include time on either side of the test.
+IdentityDirectoryEvents
+| project Timestamp, ActionType, DestinationDeviceName,
+          AccountUpn, AccountName, AccountSid, TargetAccountUpn,
+          AdditionalFields, ReportId
+| order by Timestamp asc</code></pre>
+</div><p>I don’t assume there’s a one-to-one mapping between Windows events and rows in Advanced Hunting.</p>
+<p>I ran the test in both labs. I added and removed a user once in the v2.x lab, after fixing the audit configuration. In the v3.x lab I did it three times, changing groups along the way.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Operation</th>
+<th style="text-align: right;" scope="col">DC Security event</th>
+<th style="text-align: right;" scope="col">Found in <code>IdentityDirectoryEvents</code> on v2.x</th>
+<th style="text-align: right;" scope="col">Found on v3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Add member</td>
+<td style="text-align: right;">4728</td>
+<td style="text-align: right;">1 of 1</td>
+<td style="text-align: right;">3 of 3</td>
+</tr>
+<tr>
+<td>Remove member</td>
+<td style="text-align: right;">4729</td>
+<td style="text-align: right;">1 of 1</td>
+<td style="text-align: right;"><strong>0 of 3</strong></td>
+</tr>
+</tbody>
+</table>
+</div><p>On the v3.x DC I had a 4729 for each removal. In <code>IdentityDirectoryEvents</code> all I could see were the three additions.</p>
+<p>My first thought was ingestion delay. Even the additions had taken about 8–12 minutes to show up.</p>
+<p>I checked again the next day, this time looking at every row for that DC in the same window, with no filter on <code>ActionType</code>. <strong>Still no removals.</strong></p>
+<p>I don’t know why. Three attempts in one lab tell me very little about v3.x elsewhere. A rule looking for both changes in <code>IdentityDirectoryEvents</code> would have missed all three in this lab.</p>
+<p>If I’d stopped at “the addition showed up, so the test passed,” I’d never have noticed.</p>
+<p>Here’s what I’d use to put the two changes together on v2.x.</p>
+<ul>
+<li><strong>Who made the change?</strong> Both <code>AccountUpn</code> and <code>AccountName</code> were empty. The actor’s SID was in <code>AccountSid</code> and their name was in <code>AdditionalFields["ACTOR.ACCOUNT"]</code>. The member’s UPN was in <code>TargetAccountUpn</code>.</li>
+<li><strong>Which group?</strong> I found it under <code>TO.GROUP</code> in <code>AdditionalFields</code> for additions and <code>FROM.GROUP</code> for the removal I could see on v2.x.</li>
+<li><strong>Add or remove?</strong> Both actions had the same <code>ActionType</code>, <code>Group Membership changed</code>. The field that told me was <code>MembershipChange</code> in <code>AdditionalFields</code>, with the value <code>added</code> or <code>removed</code>.</li>
+</ul>
+<p>What if all I did was look up who was in Domain Admins?</p>
+<h2 id="snapshot"><span class="number">Section 02</span>What does an ADExplorer snapshot leave behind?<a href="#snapshot" class="anchor" aria-label="Link to this heading">#</a></h2>
+<p>Once I have an ordinary domain user’s credentials on an engagement, I often use <a href="https://learn.microsoft.com/en-us/sysinternals/downloads/adexplorer">Active Directory Explorer (ADExplorer)</a> to take a snapshot of AD.</p>
+<p>Say I can change the membership of a group that has admin rights on another server. I can look for relationships like that offline. The snapshot contains the objects and attributes my account can read over LDAP. It doesn’t give me a copy of the DC’s password database.</p>
+<figure><a href="img/adexplorer-snapshot.png" aria-label="Enlarge image. Taking a snapshot in ADExplorer against one of the lab DCs."><img src="img/adexplorer-snapshot.png" alt="Taking a snapshot in ADExplorer against one of the lab DCs." loading="lazy"></a><figcaption>Taking a snapshot in ADExplorer against one of the lab DCs.</figcaption></figure>
+<p>I can spend the rest of the afternoon going through the snapshot without sending another LDAP query to your DC. That leaves the initial collection as the part I’d want to catch.</p>
+<p>On past engagements I’ve taken snapshots without triggering a built-in MDI alert. At one client running the v2.x sensor, I could still find ADExplorer’s initial search in <a href="https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-identityqueryevents-table"><code>IdentityQueryEvents</code></a>.</p>
+<p>In my tests, ADExplorer first enumerated objects with a whole-subtree search for <code>(objectGUID=*)</code> from the domain root. It then read individual objects with <code>base</code> scope. I was hunting for that first search.</p>
+<div class="snippet"><div class="actions"><span>KQL</span><a href="queries/02-adexplorer.kql" download="02-adexplorer.kql">Save .kql</a><button type="button" data-copy="code-3" aria-live="polite">Copy</button></div><pre class="kusto" id="code-3"><code>IdentityQueryEvents
+| where ActionType =~ "LDAP query"
+| extend P = todynamic(AdditionalFields)
+| extend BaseObject   = replace_regex(tolower(tostring(P.BaseObject)), @"\s+", ""),
+         SearchScope  = tostring(P.LdapSearchScope),
+         SearchFilter = replace_regex(tolower(tostring(P.SearchFilter)), @"\s+", "")
+| where SearchScope =~ "WholeSubtree"
+| where SearchFilter == "(objectguid=*)"
+| where BaseObject matches regex @"^dc=[^,]+(,dc=[^,]+)+$"
+| project Timestamp, QueryType, DeviceName, IPAddress, AccountUpn, DestinationDeviceName, BaseObject</code></pre>
+</div><p><code>WholeSubtree</code> includes the starting object and everything below it. The last regex looks for a base with at least two <code>DC=</code> components, such as <code>DC=example,DC=local</code>. That fit my labs. Check your actual base DNs before using it.</p>
+<p>I kept the output narrow for the screenshot. For a custom detection, keep the original <code>Timestamp</code> and <code>ReportId</code> and include the entities your <a href="https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules">rule requires</a>.</p>
+<p>I can send that exact search from a script. A matching row tells me the search was recorded. I still need evidence for which tool ran, whether the snapshot finished writing to disk and whether anyone was doing anything suspicious.</p>
+<h3 id="two-dcs-both-healthy">Two DCs, both healthy<a href="#two-dcs-both-healthy" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>Both DCs ran Windows Server 2022. I could see both in the same Defender tenant.</p>
+<figure><a href="img/sensor-list.png" aria-label="Enlarge image. Both DCs show Healthy in the Defender portal."><img src="img/sensor-list.png" alt="Both DCs show Healthy in the Defender portal." loading="lazy"></a><figcaption>Both DCs show Healthy in the Defender portal.</figcaption></figure>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Lab setup before I corrected the v2.x permissions</th>
+<th scope="col">v2.x</th>
+<th scope="col">v3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sensor build</td>
+<td><code>2.255.19404.1655</code></td>
+<td><code>3.0.10.445</code></td>
+</tr>
+<tr>
+<td>Portal</td>
+<td>Healthy, no open health issues</td>
+<td>Healthy, no open health issues</td>
+</tr>
+<tr>
+<td>Auditing</td>
+<td>Advanced Audit Policy and NTLM auditing via GPO, with the domain root mistake above</td>
+<td>Automatic configuration enabled</td>
+</tr>
+<tr>
+<td>Sensor access to AD</td>
+<td>No dedicated DSA</td>
+<td>LocalSystem</td>
+</tr>
+</tbody>
+</table>
+</div><p>I’d already taken the snapshots and run the LDAP searches when I spotted my mistake with the two tabs. That Allow entry for Everyone could have changed what my test account was able to do. I removed the Allow entry, set up auditing and went back to the same Windows machine. I took another snapshot in each lab and ran all eight searches again.</p>
+<p>These were two separate domains. I didn’t migrate a single DC and test it before and after. I can tell you what differed between the labs. I can’t attribute every difference to the sensor version.</p>
+<h3 id="four-snapshots-in-each-lab">Four snapshots in each lab<a href="#four-snapshots-in-each-lab" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I started on a Windows machine joined to neither domain, with no Microsoft Defender for Endpoint (MDE). I picked the target DC explicitly and authenticated over NTLM as an ordinary user in each domain.</p>
+<p>I took two snapshots per lab, then came back another day and took a third. I took the fourth after fixing the v2.x permissions. The table leaves out the separate connection tests in section 4.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">ADExplorer run</th>
+<th scope="col">v2.x</th>
+<th scope="col">v3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First</td>
+<td>1 <code>AllObjectGuid</code> row</td>
+<td>No match</td>
+</tr>
+<tr>
+<td>Second</td>
+<td>1 <code>AllObjectGuid</code> row</td>
+<td>No match</td>
+</tr>
+<tr>
+<td>Third</td>
+<td>1 <code>AllObjectGuid</code> row</td>
+<td>No match</td>
+</tr>
+<tr>
+<td>Fourth, after the fix</td>
+<td>1 <code>AllObjectGuid</code> row</td>
+<td>No match</td>
+</tr>
+</tbody>
+</table>
+</div><p>On v2.x I saw the initial search from the domain root. I didn’t get a row for every object ADExplorer went on to read. On v3.x I couldn’t find even that first row.</p>
+<p>Here’s the hunt across both DCs from my first round of testing. Look at <code>DestinationDeviceName</code>.</p>
+<figure><a href="img/rule-objectguid-v2.png" aria-label="Enlarge image. All three AllObjectGuid rows in this window point to the v2.x DC."><img src="img/rule-objectguid-v2.png" alt="All three AllObjectGuid rows in this window point to the v2.x DC." loading="lazy"></a><figcaption>All three AllObjectGuid rows in this window point to the v2.x DC.</figcaption></figure>
+<p>The screenshot covers the first two snapshots. <strong>One of those three rows came from my script.</strong> I took the other two snapshots outside that time window.</p>
+<p>So did I filter out the v3.x row with my own KQL?</p>
+<h2 id="two-queries"><span class="number">Section 03</span>Two searches against the same v3.x DC<a href="#two-queries" class="anchor" aria-label="Link to this heading">#</a></h2>
+<p>If I start by looking for the literal string <code>(objectGUID=*)</code>, I’m assuming I know how the filter will appear in the table. So I pulled all the LDAP queries for the test window, with no restrictions on the search filter or source.</p>
+<div class="snippet"><div class="actions"><span>KQL</span><a href="queries/03-raw-ldap.kql" download="03-raw-ldap.kql">Save .kql</a><button type="button" data-copy="code-4" aria-live="polite">Copy</button></div><pre class="kusto" id="code-4"><code>// Set the time range from before the connection to after the test.
+// Replace the sample DC names with your own.
+// For all events on one DC, keep only its FQDN and remove the entire "where Protocol" line.
+IdentityQueryEvents
+| where DestinationDeviceName in~ ("dc01.example.local", "dc02.example.local")
+| where Protocol =~ "Ldap" or ActionType =~ "LDAP query"
+| extend P = todynamic(AdditionalFields)
+| project Timestamp, IngestedAt = ingestion_time(), ReportId,
+          DestinationDeviceName, DeviceName, IPAddress, AccountUpn, AccountSid,
+          QueryType, InnerAction = tostring(P.ActionTypeInner),
+          BaseObject = tostring(P.BaseObject),
+          Scope = tostring(P.LdapSearchScope), Filter = tostring(P.SearchFilter),
+          Query, AdditionalFields
+| order by DestinationDeviceName asc, Timestamp asc</code></pre>
+</div><p>I’d already made this mistake once. One of my tests looked for users with a service principal name (SPN). Here’s the filter I sent.</p>
+<div class="snippet"><div class="actions"><span>LDAP filter</span><button type="button" data-copy="code-5" aria-live="polite">Copy</button></div><pre class="text" id="code-5"><code>(&amp;(objectCategory=user)(servicePrincipalName=*))</code></pre>
+</div><p>I’d marked it as a filter mismatch. When I opened the row, <code>SearchFilter</code> in <code>AdditionalFields</code> had a distinguished name (DN) where I’d expected <code>objectCategory=user</code>. It read <code>objectCategory=CN=Person,CN=Schema,CN=Configuration,...</code>, with extra spaces between the filter clauses.</p>
+<p>In section 2 I used <code>tolower()</code> and stripped whitespace to match <code>(objectGUID=*)</code>. Do that to <code>(cn=Domain Admins)</code> and you get <code>(cn=domainadmins)</code>. That space was part of the group name.</p>
+<p>I also checked the timing. Comparing <code>Timestamp</code> with <code>ingestion_time()</code> in my export gave me a gap of roughly five to nine minutes. In an earlier lab the gap was longer. I’d nearly convinced myself that hardly anything was being logged.</p>
+<p>This time I waited and exported the same window again. I still couldn’t find the <code>(objectGUID=*)</code> row on v3.x.</p>
+<h3 id="both-searches-returned-249-objects-only-one-showed-up-in-advanced-hunting">Both searches returned 249 objects. Only one showed up in Advanced Hunting.<a href="#both-searches-returned-249-objects-only-one-showed-up-in-advanced-hunting" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>“I ran the tool and got nothing in Advanced Hunting” leaves a fairly important question unanswered. What did the DC actually process?</p>
+<p>Here’s how I checked. I used a script on that same Windows machine to run eight LDAP searches against each DC. For every search I recorded start and end times, how many objects the client got back and any errors.</p>
+<p>Start with two searches from the run before I fixed the v2.x permissions. I sent them to the same v3.x DC. Both started at the domain root, searched the whole subtree and requested only <code>distinguishedName</code>. For this run I set <a href="https://learn.microsoft.com/en-us/dotnet/api/system.directoryservices.directorysearcher.pagesize"><code>DirectorySearcher.PageSize</code></a> to zero, with no paging.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th style="text-align: right;" scope="col">Search</th>
+<th scope="col">LDAP filter</th>
+<th style="text-align: right;" scope="col">Objects returned to the client</th>
+<th scope="col"><code>IdentityQueryEvents</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">3</td>
+<td><code>(objectClass=*)</code></td>
+<td style="text-align: right;">249</td>
+<td>1 row, <code>AllObjects</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td><code>(objectGUID=*)</code></td>
+<td style="text-align: right;">249</td>
+<td>0 rows</td>
+</tr>
+</tbody>
+</table>
+</div><p>Same machine, about 30 seconds apart. My ADExplorer hunt used the filter from search 6, <code>(objectGUID=*)</code>.</p>
+<p>Switch the KQL to <code>(objectClass=*)</code> and I get a hit. <strong>I’ve just detected my own test script.</strong></p>
+<p>Here are all eight from that run. “Returned” is the client’s object count. The last two columns count rows I could match by time window and search criteria. Search 1 started in the Configuration partition. The rest started at the domain root.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">#</th>
+<th scope="col">LDAP filter</th>
+<th scope="col">Scope</th>
+<th style="text-align: right;" scope="col">Returned (v2 / v3)</th>
+<th style="text-align: right;" scope="col">v2.x rows</th>
+<th style="text-align: right;" scope="col">v3.x rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>(objectClass=pKIEnrollmentService)</code></td>
+<td>subtree</td>
+<td style="text-align: right;">0 / 0</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>(&amp;(objectCategory=user)(servicePrincipalName=*))</code></td>
+<td>subtree</td>
+<td style="text-align: right;">1 / 1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>(objectClass=*)</code></td>
+<td>subtree</td>
+<td style="text-align: right;">261 / 249</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>(adminCount=1)</code></td>
+<td>subtree</td>
+<td style="text-align: right;">16 / 16</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>(&amp;(objectClass=group)(cn=Domain Admins))</code></td>
+<td>subtree</td>
+<td style="text-align: right;">1 / 1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>(objectGUID=*)</code></td>
+<td>subtree</td>
+<td style="text-align: right;">261 / 249</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>(objectGUID=*)</code></td>
+<td>base</td>
+<td style="text-align: right;">1 / 1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>(objectClass=*)</code></td>
+<td>base</td>
+<td style="text-align: right;">1 / 1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+</div><figure><a href="img/matrix-8x2.png" aria-label="Enlarge image. Advanced Hunting results for the eight searches. The two right-hand columns count matching rows per lab."><img src="img/matrix-8x2.png" alt="Advanced Hunting results for the eight searches. The two right-hand columns count matching rows per lab." loading="lazy"></a><figcaption>Advanced Hunting results for the eight searches. The two right-hand columns count matching rows per lab.</figcaption></figure>
+<p>All 16 searches completed without errors. Even search 1, which returned zero objects, showed up in both labs.</p>
+<p>I use searches 4 and 5 on red team engagements. In search 4, <code>adminCount=1</code> helps me find objects that may be, or may once have been, members of a protected group. <a href="https://learn.microsoft.com/en-us/windows/win32/adschema/a-admincount">That attribute</a> alone won’t tell me what rights an account has today. Search 5 looks up the Domain Admins group by name.</p>
+<p>Six rows on v2.x, five on v3.x. If I’d been checking the health of my LDAP data source by event volume alone, I probably wouldn’t have noticed anything unusual. When I checked which subtree searches those rows covered, <strong>I had all six on v2.x and only three on v3.x.</strong></p>
+<h3 id="five-rows-for-three-searches">Five rows for three searches<a href="#five-rows-for-three-searches" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>Searches 1 and 2 each had two rows on v3.x. I counted distinct <code>ReportId</code> values across all three searches. Still five.</p>
+<p>Then I opened <code>AdditionalFields</code> and looked at <code>ActionTypeInner</code>. That’s the <code>InnerAction</code> column in the query above.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Search on v3.x</th>
+<th style="text-align: right;" scope="col"><code>ldapquery</code></th>
+<th style="text-align: right;" scope="col"><code>ldapqueryextended</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. PKI enrollment services</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>2. Users with an SPN</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>3. <code>(objectClass=*)</code></td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+</div><p>All six rows on v2.x had <code>ldapquery</code>. I don’t know why the two labs differed here. Say I tried to get one row each for searches 1 and 2 on v3.x by adding <code>| where InnerAction == "ldapquery"</code>. I’d have thrown away the only row I had for search 3. That was the one I’d just used to check that I could see a domain-wide search at all.</p>
+<h3 id="what-changed-after-i-fixed-the-permissions">What changed after I fixed the permissions<a href="#what-changed-after-i-fixed-the-permissions" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>This time I kept the snapshots and the scripted searches apart. On v2.x, the first <code>AllObjectGuid</code> row lined up with the moment I started the snapshot. The next one came about ten minutes later, when the script got to search 6. Counting by filter alone would have given me two hits for search 6.</p>
+<p>After taking the v3.x snapshot I waited about 20 minutes and went back to Advanced Hunting. I kept just that DC in the query above and removed the entire <code>where Protocol</code> line. I wanted every row in <code>IdentityQueryEvents</code> for that DC in a window just under six minutes long, starting about 40 seconds before I clicked to take the snapshot.</p>
+<p><strong>Zero rows.</strong></p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">What I ran</th>
+<th style="text-align: right;" scope="col">v2.x rows</th>
+<th style="text-align: right;" scope="col">v3.x rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADExplorer snapshot window</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Script, all eight searches combined</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table>
+</div><p>All 16 searches completed without errors again. <strong>The row counts matched the earlier run for every single search.</strong> Even the split between <code>ldapquery</code> and <code>ldapqueryextended</code> was the same. I still had all six subtree searches on v2.x and the same three on v3.x.</p>
+<details><summary>How I repeated the tests and counted the snapshots</summary>
+
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Round</th>
+<th scope="col">What I ran</th>
+<th scope="col">What I found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initial</td>
+<td>Two snapshots per lab, plus the eight scripted searches</td>
+<td>Six distinct subtree filters on v2.x, three on v3.x</td>
+</tr>
+<tr>
+<td>Diagnostics</td>
+<td>Enabled event 1644 on the v3.x DC and repeated the eight searches</td>
+<td>The same three subtree filters in Advanced Hunting</td>
+</tr>
+<tr>
+<td>Before the fix</td>
+<td>Set <code>15 Field Engineering</code> to 0 on both DCs with no additional search thresholds configured. Ran the eight searches and took another snapshot in each lab.</td>
+<td>I exported the same window again later and found the same rows.</td>
+</tr>
+<tr>
+<td>After the fix</td>
+<td>One more snapshot and the same eight searches in each lab, in separate time windows.</td>
+<td>The row count for each search matched the earlier run in both labs.</td>
+</tr>
+</tbody>
+</table>
+</div><p>I grouped the data from the screenshot in section 2 by <code>QueryType</code>. Three <code>AllObjectGuid</code> rows on v2.x, zero on v3.x.</p>
+<figure><a href="img/querytype-pivot.png" aria-label="Enlarge image. Initial window grouped by QueryType. Two snapshots and one scripted search account for all three AllObjectGuid rows."><img src="img/querytype-pivot.png" alt="Initial window grouped by QueryType. Two snapshots and one scripted search account for all three AllObjectGuid rows." loading="lazy"></a><figcaption>Initial window grouped by QueryType. Two snapshots and one scripted search account for all three AllObjectGuid rows.</figcaption></figure>
+<p>The third snapshot in the v3.x lab overlapped with search 8. Search 6 had already finished before I started the snapshot. The connection paths in section 4 were a separate round of tests. I counted executions once, however many times I exported the results.</p>
+</details>
+
+<h3 id="what-did-the-dc-see">What did the DC see?<a href="#what-did-the-dc-see" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I knew the client had received the objects. Now I wanted to see what the DC itself could tell me about the search.</p>
+<p>I used <strong>event 1644 in the Directory Service log</strong>. The DC records LDAP searches that meet its diagnostic criteria. The event can give you the client IP and port, account, base DN, scope, filter, requested attributes and two counts I find particularly useful, <code>Entries Visited</code> and <code>Entries Returned</code>.</p>
+<p>In a separate run, I enabled diagnostics only on the v3.x DC. Three of the eight searches showed up in 1644.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Search</th>
+<th scope="col">DC event 1644</th>
+<th scope="col"><code>IdentityQueryEvents</code> in the same run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3. <code>(objectClass=*)</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>4. <code>(adminCount=1)</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>6. <code>(objectGUID=*)</code></td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+</div><p>Search 6 was my script matching the base, scope and filter of ADExplorer’s initial search. I didn’t replicate its full attribute list or the individual reads that follow.</p>
+<p>What about ADExplorer itself? In another domain I’d set up earlier, running sensor <code>3.0.11.485</code>, I took real snapshots from a domain-joined machine and from a machine outside the domain. In both cases I found the initial <code>(objectGUID=*)</code> search in 1644. I couldn’t find it in <code>IdentityQueryEvents</code>.</p>
+<p>If I’d written “the search never happened” in an investigation report based on that table alone, I’d have been wrong.</p>
+<h3 id="how-i-got-event-1644-in-this-lab">How I got event 1644 in this lab<a href="#how-i-got-event-1644-in-this-lab" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>My test domain had about 250 objects. I temporarily changed two values under <code>HKLM\SYSTEM\CurrentControlSet\Services</code> on the DC.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Registry value</th>
+<th style="text-align: right;" scope="col">Lab setting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NTDS\Diagnostics\15 Field Engineering</code></td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td><code>NTDS\Parameters\Expensive Search Results Threshold</code></td>
+<td style="text-align: right;">100</td>
+</tr>
+</tbody>
+</table>
+</div><p>It’s tempting to read 100 as “log queries that return at least 100 objects.” Look at search 4. <code>(adminCount=1)</code> returned <strong>16</strong>.</p>
+<p>Compare how many entries the DC visited with how many it returned. Inefficiency and execution time can also trigger logging. The result count alone won’t tell you why a particular search made it into 1644.</p>
+<p>When I set the threshold to 1, the DC’s own background searches started generating a flood of 1644 events within seconds. Setting <code>15 Field Engineering</code> to 5 also increases the volume of events other than 1644. <a href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/event1644reader-analyze-ldap-query-performance">Microsoft recommends</a> returning Field Engineering to its default of 0 outside the capture window.</p>
+<p>You won’t find 1644 in <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/configure-windows-event-collection">MDI’s Windows auditing requirements</a>. I enabled it because I wanted an independent record of what the DC had processed.</p>
+<details><summary>Check, change and restore the diagnostic settings on a lab DC</summary>
+
+<p>These commands overwrite existing settings. Record the original values, including which ones don’t exist. Use a lab where you can watch DC load, log size and how quickly old events get overwritten.</p>
+<div class="snippet"><div class="actions"><span>PowerShell</span><button type="button" data-copy="code-6" aria-live="polite">Copy</button></div><pre class="powershell" id="code-6"><code>$diag = 'HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics'
+$params = 'HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters'
+
+# Record the original settings and note any values that do not exist.
+reg.exe query $diag /v "15 Field Engineering"
+reg.exe query $params /v "Expensive Search Results Threshold"
+reg.exe query $params /v "Inefficient Search Results Threshold"
+reg.exe query $params /v "Search Time Threshold (msecs)"</code></pre>
+</div><div class="snippet"><div class="actions"><span>PowerShell</span><button type="button" data-copy="code-7" aria-live="polite">Copy</button></div><pre class="powershell" id="code-7"><code># Only during the capture on the lab DC.
+reg.exe add $params /v "Expensive Search Results Threshold" /t REG_DWORD /d 100 /f
+reg.exe add $diag /v "15 Field Engineering" /t REG_DWORD /d 5 /f</code></pre>
+</div><p>Restore both settings when you’re done, even if you stop the test halfway through. This rollback example applies <strong>only</strong> if <code>15 Field Engineering</code> was originally 0 and <code>Expensive Search Results Threshold</code> didn’t exist.</p>
+<div class="snippet"><div class="actions"><span>PowerShell</span><button type="button" data-copy="code-8" aria-live="polite">Copy</button></div><pre class="powershell" id="code-8"><code>reg.exe add $diag /v "15 Field Engineering" /t REG_DWORD /d 0 /f
+reg.exe delete $params /v "Expensive Search Results Threshold" /f</code></pre>
+</div></details>
+
+<h2 id="paths"><span class="number">Section 04</span>Who caught ADExplorer, MDI or MDE?<a href="#paths" class="anchor" aria-label="Link to this heading">#</a></h2>
+<p>At this point you might be thinking, “Hang on. We get an alert when we run ADExplorer.”</p>
+<p>So did I. Two of them.</p>
+<p>The detail I’d ask for next is where you ran it.</p>
+<p>On an engagement I might run a tool on a machine I’ve compromised. I might also run it on my own machine and use the compromised one just to relay traffic. Sometimes I can reach a DC from a machine that’s never joined the domain.</p>
+<figure><a href="img/ldap-paths.svg" aria-label="Enlarge image. Three paths to the DC. For the initial search I found one matching row per path in the v2.x lab and none in the v3.x lab."><img src="img/ldap-paths.svg" alt="Three paths to the DC. For the initial search I found one matching row per path in the v2.x lab and none in the v3.x lab." loading="lazy"></a><figcaption>Three paths to the DC. For the initial search I found one matching row per path in the v2.x lab and none in the v3.x lab.</figcaption></figure>
+<p>I used ADExplorer for paths 1 and 3. For path 2, I ran a script on an external machine and sent the same initial search through a SOCKS proxy relayed by <code>ssh.exe</code> on a domain-joined machine.</p>
+<p>The two counts below are matching <code>IdentityQueryEvents</code> rows for the domain-root <code>(objectGUID=*)</code> subtree search.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Path</th>
+<th scope="col">Authentication</th>
+<th style="text-align: right;" scope="col">v2.x</th>
+<th style="text-align: right;" scope="col">v3.x</th>
+<th scope="col">Alerts during this test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. ADExplorer on a domain-joined machine with MDE</td>
+<td>Kerberos</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>Two MDE alerts per lab</td>
+</tr>
+<tr>
+<td>2. Script through SOCKS</td>
+<td>NTLM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>None in either lab</td>
+</tr>
+<tr>
+<td>3. ADExplorer directly from an unmanaged machine</td>
+<td>NTLM</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td>None in either lab</td>
+</tr>
+</tbody>
+</table>
+</div><h3 id="path-1-i-ran-the-tool-on-the-endpoint">Path 1. I ran the tool on the endpoint<a href="#path-1-i-ran-the-tool-on-the-endpoint" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I opened both alerts. In <a href="https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-alertinfo-table"><code>AlertInfo</code></a>, <code>ServiceSource</code> was <code>Microsoft Defender for Endpoint</code> for both. The alerts came from the machine where I took the snapshot. The column called <code>DetectionSource</code> said <code>EDR</code>. Keep those two columns in mind for the next test.</p>
+<ul>
+<li>Suspicious LDAP query</li>
+<li>ADExplorer collecting Active Directory information</li>
+</ul>
+<p>In <code>DeviceEvents</code> I found 19 <code>LdapSearch</code> events from <code>ADExplorer64.exe</code> in each lab. One of the filters was <code>(objectGUID=*)</code>. Here’s how I looked for that filter.</p>
+<div class="snippet"><div class="actions"><span>KQL</span><a href="queries/04-endpoint-ldap.kql" download="04-endpoint-ldap.kql">Save .kql</a><button type="button" data-copy="code-9" aria-live="polite">Copy</button></div><pre class="kusto" id="code-9"><code>DeviceEvents
+| where Timestamp &gt; ago(1d)
+| where ActionType =~ "LdapSearch"
+| extend A = todynamic(AdditionalFields)
+| where tostring(A.SearchFilter) contains "objectGUID=*"
+| project Timestamp, DeviceName, InitiatingProcessFileName, InitiatingProcessAccountName,
+          SearchFilter = tostring(A.SearchFilter)</code></pre>
+</div><p>The 19 events cover all the filters I saw from that process. The KQL above picks out just one. In both labs, <strong>all 19 events predated the click to take the snapshot</strong>. I had to go back to when ADExplorer connected.</p>
+<p>So on the v3.x endpoint I could see ADExplorer itself issue a search with that filter. I couldn’t find the domain-root search in <code>IdentityQueryEvents</code>. The filter alone can’t tie an endpoint event to that particular snapshot search.</p>
+<h3 id="path-2-i-only-sent-the-traffic-through-the-endpoint">Path 2. I only sent the traffic through the endpoint<a href="#path-2-i-only-sent-the-traffic-through-the-endpoint" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>The relay had MDE, just like the machine in path 1. The process running on the relay was <code>ssh.exe</code>. Looking for an ADExplorer process on that box would get me nowhere. I couldn’t find an <code>LdapSearch</code> event corresponding to the relayed search there either.</p>
+<p>I could see <code>ssh.exe</code> starting with <code>-R</code> on its command line. Of three tunnel tests, the first was the one where I could see <code>ssh.exe</code> connecting to TCP 389 on the DC in <code>DeviceNetworkEvents</code>. During the third, when I ran BloodHound, MDE raised a tunnel alert in each lab. That was a different run from the scripted search in the table.</p>
+<p>If the DC names a machine as the source of an LDAP query, I want to know which process opened the connection to the DC and what else that process was talking to. The tool that generated the query could be somewhere else entirely.</p>
+<h3 id="path-3-i-ran-adexplorer-on-an-unmanaged-machine">Path 3. I ran ADExplorer on an unmanaged machine<a href="#path-3-i-ran-adexplorer-on-an-unmanaged-machine" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I took another snapshot with the same copy of ADExplorer I’d used in path 1. This time I had no MDE on the machine doing the work.</p>
+<p>In the v2.x lab the hunt still picked up the initial search, even though I got no built-in alert. In the v3.x lab I found no MDI alert for this activity and no matching row in <code>IdentityQueryEvents</code>. I’d turned off 1644 again for this run.</p>
+<p>One place you might see a path like this is a VPN that allows an unmanaged machine to reach an internal DC. I discussed attacks that carry device trust over to another machine in my CODE BLUE 2026 talk, <a href="https://codeblue.jp/en/program/time-table/day1-t1-09-pass-the-device/">Pass-the-Device</a>. The <a href="https://github.com/crypt0p3g/pass-the-device">slides and tools are on GitHub</a>. For this test I used a lab network behind a gateway. I didn’t test a VPN.</p>
+<p class="point"><strong>If I’d stopped at the two MDE alerts in path 1, I’d have missed what happened in path 3.</strong></p>
+<h3 id="would-i-get-the-same-result-with-bloodhound">Would I get the same result with BloodHound?<a href="#would-i-get-the-same-result-with-bloodhound" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>So far you could easily come away thinking the v2.x lab always gave me more to work with. Then I ran BloodHound.</p>
+<p>From Linux I ran the Python collector for BloodHound CE (<code>bloodhound-ce 1.9.1</code>, <code>-c DCOnly</code>) twice against each domain over LDAP. I used NTLM for all four runs. This time I counted distinct search filters in <code>IdentityQueryEvents</code>.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Direct collection</th>
+<th scope="col">v2.x</th>
+<th scope="col">v3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First run</td>
+<td>No LDAP query rows. NTLM authentication was visible.</td>
+<td>11 filters</td>
+</tr>
+<tr>
+<td>Second run</td>
+<td>13 filters</td>
+<td>The same 11 filters</td>
+</tr>
+<tr>
+<td>Built-in alerts I found</td>
+<td>None</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+</div><p>I went back and checked that first v2.x run later. Still no LDAP query rows. I don’t know why.</p>
+<p>During the separate path comparison I also ran BloodHound over paths 2 and 3.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Path</th>
+<th scope="col">Authentication</th>
+<th style="text-align: right;" scope="col">v2.x filters</th>
+<th style="text-align: right;" scope="col">v3.x filters</th>
+<th scope="col">Alerts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2. SOCKS</td>
+<td>Kerberos</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">11</td>
+<td>One MDE and two MDI alerts per lab</td>
+</tr>
+<tr>
+<td>3. Direct</td>
+<td>NTLM</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">11</td>
+<td>None in either lab</td>
+</tr>
+</tbody>
+</table>
+</div><p>These were the alerts for path 2.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Product (<code>ServiceSource</code>)</th>
+<th scope="col">Alert title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MDE on the relay</td>
+<td>Suspicious network traffic over an SSH reverse tunnel</td>
+</tr>
+<tr>
+<td>MDI</td>
+<td>Suspicious Kerberos authentication (AS-REQ)</td>
+</tr>
+<tr>
+<td>MDI</td>
+<td>Suspicious Kerberos authentication (TGS-REQ)</td>
+</tr>
+</tbody>
+</table>
+</div><p>I went back to those two columns. All three alerts in each lab had the same <code>DetectionSource</code>, <code>Microsoft 365 Defender</code>. Only <code>ServiceSource</code> told me which came from MDE and which came from MDI.</p>
+<p>Both <a href="https://learn.microsoft.com/en-us/defender-for-identity/alerts-xdr">MDI alerts concerned Kerberos ticket requests</a>. Imagine I write “We detected BloodHound’s LDAP collection” in my report. What should you expect the next time I run the same collection over NTLM?</p>
+<p>On the direct connection the collector actually failed to get a ticket-granting ticket (TGT) because of a DC name resolution issue and fell back to NTLM. I’d changed two things at once, the network path and the authentication protocol. I can’t put the alert difference down to the path alone.</p>
+<details><summary>Collector output and a closer look at the two missing filters</summary>
+
+<p>Here’s the output when the collector got a TGT over SOCKS and when it fell back to NTLM on the direct path.</p>
+<figure><a href="img/bloodhound-socks-v2.png" aria-label="Enlarge image. BloodHound over SOCKS in the v2.x lab."><img src="img/bloodhound-socks-v2.png" alt="BloodHound over SOCKS in the v2.x lab." loading="lazy"></a><figcaption>BloodHound over SOCKS in the v2.x lab.</figcaption></figure>
+<figure><a href="img/bloodhound-socks-v3.png" aria-label="Enlarge image. BloodHound over SOCKS in the v3.x lab."><img src="img/bloodhound-socks-v3.png" alt="BloodHound over SOCKS in the v3.x lab." loading="lazy"></a><figcaption>BloodHound over SOCKS in the v3.x lab.</figcaption></figure>
+<figure><a href="img/bloodhound-direct-v2.png" aria-label="Enlarge image. Direct connection with NTLM fallback in the v2.x lab."><img src="img/bloodhound-direct-v2.png" alt="Direct connection with NTLM fallback in the v2.x lab." loading="lazy"></a><figcaption>Direct connection with NTLM fallback in the v2.x lab.</figcaption></figure>
+<figure><a href="img/bloodhound-direct-v3.png" aria-label="Enlarge image. Direct connection with NTLM fallback in the v3.x lab."><img src="img/bloodhound-direct-v3.png" alt="Direct connection with NTLM fallback in the v3.x lab." loading="lazy"></a><figcaption>Direct connection with NTLM fallback in the v3.x lab.</figcaption></figure>
+<p>I wanted to know which two filters accounted for the difference between 13 and 11. From Windows I scripted the 12 subtree searches I’d seen on v2.x. I started at each domain’s root and used the same filters. I didn’t try to replicate all the collector’s attributes or paging settings.</p>
+<p>I also tried a RootDSE read. That’s number 6 in this screenshot.</p>
+<figure><a href="img/matrix-13x2.png" aria-label="Enlarge image. The 12 subtree searches and one failed RootDSE test. Exclude row 6 from the comparison."><img src="img/matrix-13x2.png" alt="The 12 subtree searches and one failed RootDSE test. Exclude row 6 from the comparison." loading="lazy"></a><figcaption>The 12 subtree searches and one failed RootDSE test. Exclude row 6 from the comparison.</figcaption></figure>
+<p>Those two red crosses on row 6 were my mistake. I checked the client logs and found that <code>FindAll()</code> had failed in both labs, so I left that test out.</p>
+<p>I found all 12 subtree filters on v2.x and 10 on v3.x. The two missing on v3.x were the same ones I’d missed with BloodHound, the searches for Group Policy Objects and containers.</p>
+<div class="snippet"><div class="actions"><span>LDAP filter</span><button type="button" data-copy="code-10" aria-live="polite">Copy</button></div><pre class="text" id="code-10"><code>(objectCategory=groupPolicyContainer)
+(&amp;(objectCategory=container)(objectClass=container))</code></pre>
+</div><p>I did have a successful RootDSE read to check. I’d run <code>ldapsearch</code> anonymously through SOCKS and got one entry back from each DC. I couldn’t find a matching row in either lab. Same for the two <code>base</code> reads of the domain root in section 3, searches 7 and 8.</p>
+<p>Then I looked at the five groups BloodHound had read individually with <code>base</code> scope, including Domain Admins. At first glance I had one row per group on v2.x and two on v3.x.</p>
+<figure><a href="img/base-groups-rows.png" aria-label="Enlarge image. Five group DNs. The v2.x rows at the top cover one visible run. The v3.x rows below include two runs."><img src="img/base-groups-rows.png" alt="Five group DNs. The v2.x rows at the top cover one visible run. The v3.x rows below include two runs." loading="lazy"></a><figcaption>Five group DNs. The v2.x rows at the top cover one visible run. The v3.x rows below include two runs.</figcaption></figure>
+<p>I’d made the same mistake I warned you about with the two <code>AllObjectGuid</code> rows. <strong>I’d counted two BloodHound runs together on v3.x.</strong> The ten rows split neatly into two sets of five.</p>
+<p>So I went back to the raw results from the later SOCKS and direct tests. This time I counted by run and by group DN. One row per group in both labs, on both paths.</p>
+<p>That also explains the 25 rows you’ll see in the next section. In one v3.x run I had 20 subtree rows and five individual group reads. Those five reads all used <code>(objectClass=*)</code>. Five different DNs, one filter.</p>
+<p>I also ran <code>net group "Domain Admins" /domain</code> on a domain-joined machine. Both labs recorded the device and account in a <code>SAMR query</code> row with <code>QueryType</code> set to <code>QueryGroup</code>. Same group. The protocol and the way I asked the question changed what I could investigate.</p>
+<figure><a href="img/samr-querygroup.png" aria-label="Enlarge image. The SAMR QueryGroup rows include the device name and account in both labs."><img src="img/samr-querygroup.png" alt="The SAMR QueryGroup rows include the device name and account in both labs." loading="lazy"></a><figcaption>The SAMR QueryGroup rows include the device name and account in both labs.</figcaption></figure>
+</details>
+
+<p>I ended up with five alert types in each lab. Two for ADExplorer on the endpoint, one for the SSH reverse tunnel and two for Kerberos ticket requests. Ten alerts across the two labs. Any one of them could start an investigation. To work out which of those leads you’ll still have next time, check which product alerted, and on what.</p>
+<h2 id="attribution"><span class="number">Section 05</span>Which machine actually ran the tool?<a href="#attribution" class="anchor" aria-label="Link to this heading">#</a></h2>
+<p>I went back to the eight searches in section 3 to see whether I could identify the machine I’d run them from. It was the same unmanaged Windows machine I used for path 3.</p>
+<figure><a href="img/source-name-v2-v3.png" aria-label="Enlarge image. DeviceName, IPAddress, account fields and row counts for the same Windows client in both labs."><img src="img/source-name-v2-v3.png" alt="DeviceName, IPAddress, account fields and row counts for the same Windows client in both labs." loading="lazy"></a><figcaption>DeviceName, IPAddress, account fields and row counts for the same Windows client in both labs.</figcaption></figure>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col"><code>IdentityQueryEvents</code> field</th>
+<th scope="col">v2.x</th>
+<th scope="col">v3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DeviceName</code></td>
+<td>Workstation name</td>
+<td><code>192.168.0.1</code></td>
+</tr>
+<tr>
+<td><code>IPAddress</code></td>
+<td><code>192.168.0.1</code></td>
+<td><code>192.168.0.1</code></td>
+</tr>
+<tr>
+<td><code>AccountUpn</code>, <code>AccountName</code>, <code>AccountSid</code></td>
+<td>Empty</td>
+<td>The account I used</td>
+</tr>
+</tbody>
+</table>
+</div><p>Both connections went through the same gateway, <code>192.168.0.1</code>.</p>
+<p>On v2.x I had the machine’s name and no account. On v3.x I had the account, and the machine’s “name” was the IP of my gateway.</p>
+<p>I saw the same three empty account fields on v2.x when I ran ADExplorer over Kerberos on the domain-joined machine in path 1. “You used NTLM” doesn’t explain both cases. I haven’t repeated the v2.x searches with a dedicated DSA, so I don’t know whether that would change any of those fields either.</p>
+<h3 id="how-much-do-you-trust-an-ntlm-workstation-name">How much do you trust an NTLM workstation name?<a href="#how-much-do-you-trust-an-ntlm-workstation-name" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I went back to the v3.x test with the same Windows client and opened <code>IdentityLogonEvents</code>.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Table</th>
+<th scope="col">Activity</th>
+<th scope="col"><code>DeviceName</code></th>
+<th scope="col"><code>IPAddress</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IdentityLogonEvents</code></td>
+<td>NTLM / Credentials validation</td>
+<td>Workstation name</td>
+<td>Empty</td>
+</tr>
+<tr>
+<td><code>IdentityLogonEvents</code></td>
+<td>LDAP / LDAP bind</td>
+<td><code>192.168.0.1</code></td>
+<td><code>192.168.0.1</code></td>
+</tr>
+<tr>
+<td><code>IdentityQueryEvents</code></td>
+<td>LDAP query</td>
+<td><code>192.168.0.1</code></td>
+<td><code>192.168.0.1</code></td>
+</tr>
+</tbody>
+</table>
+</div><p>The name was right there in the NTLM row. Neither LDAP row had it. Here’s a separate run from Linux, behind a different gateway.</p>
+<figure><a href="img/logon-events-ntlm-ldap.png" aria-label="Enlarge image. The NTLM row has DEFAULT-HOST. The LDAP bind has 192.168.128.2."><img src="img/logon-events-ntlm-ldap.png" alt="The NTLM row has DEFAULT-HOST. The LDAP bind has 192.168.128.2." loading="lazy"></a><figcaption>The NTLM row has DEFAULT-HOST. The LDAP bind has 192.168.128.2.</figcaption></figure>
+<p>I tried supplying a workstation name of my choosing in NTLM. When I went through SOCKS, the string I’d supplied appeared verbatim in <code>IdentityLogonEvents</code> in both labs. In the v2.x lab, the <code>DeviceName</code> on the LDAP query from that same run was the name of the relay.</p>
+<p>If I’d used the name of an existing workstation, you could end up investigating a machine I’d never touched.</p>
+<p>If all I have is an IP address, I’d still like to know which names showed up for the same account. Here’s a query I used to list <strong>candidates</strong>. It takes LDAP rows where the device name looks just like the IP and pairs them with NTLM events for the same account and DC within 120 seconds either side.</p>
+<div class="snippet"><div class="actions"><span>KQL</span><a href="queries/05-ntlm-candidates.kql" download="05-ntlm-candidates.kql">Save .kql</a><button type="button" data-copy="code-11" aria-live="polite">Copy</button></div><pre class="kusto" id="code-11"><code>let Queries = IdentityQueryEvents
+    | where Timestamp &gt; ago(1d)
+    | where ActionType =~ "LDAP query"
+    | where isnotempty(IPAddress) and DeviceName == IPAddress
+    | where isnotempty(AccountUpn) and isnotempty(DestinationDeviceName)
+    | project QueryTime = Timestamp, ReportId, IPAddress,
+              UPN = tolower(AccountUpn), DC = tolower(DestinationDeviceName);
+IdentityLogonEvents
+| where Timestamp &gt; ago(1d)
+| where Protocol =~ "Ntlm" and isnotempty(DeviceName)
+| where isnotempty(AccountUpn) and isnotempty(DestinationDeviceName)
+| project LogonTime = Timestamp, NtlmDeviceName = DeviceName,
+          UPN = tolower(AccountUpn), DC = tolower(DestinationDeviceName)
+| join kind=inner Queries on UPN, DC
+| where LogonTime between ((QueryTime - 120s) .. (QueryTime + 120s))
+| summarize DistinctQueryReports = dcount(ReportId),
+            FirstQuery = min(QueryTime), LastQuery = max(QueryTime)
+    by NtlmDeviceName, IPAddress, UPN, DC</code></pre>
+</div><p>I got three rows. The account and destination DC were the same in all three. I’ve labeled the time windows using my test notes.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">LDAP query window</th>
+<th scope="col">LDAP <code>IPAddress</code></th>
+<th scope="col">NTLM <code>NtlmDeviceName</code></th>
+<th style="text-align: right;" scope="col"><code>DistinctQueryReports</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Eight searches from Windows</td>
+<td><code>192.168.0.1</code></td>
+<td><code>FIREGUN</code></td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>Direct BloodHound run from Linux</td>
+<td><code>192.168.128.2</code></td>
+<td><code>DEFAULT-HOST</code></td>
+<td style="text-align: right;">25</td>
+</tr>
+<tr>
+<td>Same run</td>
+<td><code>192.168.128.2</code></td>
+<td><code>FIREGUN</code></td>
+<td style="text-align: right;">25</td>
+</tr>
+</tbody>
+</table>
+</div><p><code>FIREGUN</code> in the first row really was my Windows machine. Five also matches the two plus two plus one rows in the v3.x column in section 3.</p>
+<p>Now look at the last two rows. I ran BloodHound on one Linux machine. What’s my Windows machine doing there?</p>
+<p>About 47 seconds before starting BloodHound, I’d run ADExplorer from Windows against the same DC with the same account. I gave my query a window of two minutes in either direction. That’s plenty of room to pick up authentication from another test.</p>
+<p>My KQL paired the IP from the LDAP row with a name from the NTLM row. Both machines matched my join conditions. That tells me nothing about how the sensor resolved the IP.</p>
+<p><code>DistinctQueryReports</code> is an approximate distinct count of <code>ReportId</code> per candidate. For the last two rows, all the displayed <code>FirstQuery</code> and <code>LastQuery</code> times were identical. The same LDAP reports can contribute to both candidates. Don’t add 25 and 25 and report 50 searches. Go back to the rows before the aggregation and check which events actually paired up.</p>
+<p>There’s another catch. LDAP rows with an empty <code>AccountUpn</code>, like the ones I showed for v2.x, drop out of this query entirely.</p>
+<p>In an investigation I’d compare timestamps, pre- and post-NAT IPs and ports, VPN session records, endpoint processes and network connections. And if the client used Kerberos, this particular NTLM join won’t help.</p>
+<h3 id="do-i-still-need-the-ports-i-opened-for-nnr">Do I still need the ports I opened for NNR?<a href="#do-i-still-need-the-ports-i-opened-for-nnr" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>If you’ve restricted traffic from DCs to client machines, you’ve probably had the conversation about which holes to open for MDI’s Network Name Resolution (NNR).</p>
+<p>The primary methods for v2.x are NTLM over RPC (TCP 135), NetBIOS (UDP 137) and RDP (TCP 3389, just the first Client Hello packet). Microsoft recommends having at least one primary method available. Reverse DNS can help when responses are missing or disagree.</p>
+<p>Having gone to the trouble of segmenting a network, I’d be reluctant to open RPC or RDP from every DC to every workstation just to get a name in a table. I’d first check how narrowly I could scope it and what other evidence I’d have during an incident.</p>
+<p>The <a href="https://learn.microsoft.com/en-us/defender-for-identity/nnr-policy">v3.x sensor uses the Defender device inventory and collected events</a>. <strong>It doesn’t need additional DC-to-client ports for NNR.</strong> Before removing an exception, check for remaining v2.x sensors and other dependencies on that traffic.</p>
+<p>Even a machine without MDE can turn up in the inventory through <a href="https://learn.microsoft.com/en-us/defender-endpoint/device-discovery">device discovery</a>. The rows above don’t tell me precisely which source either sensor used for any given name.</p>
+<details><summary>How often do your logon rows give you an IP and no usable name?</summary>
+
+<p>Of the rows with an IP, I count those where <code>DeviceName</code> is empty or resembles an IP address. Replace the DC names with your own. Other servers can appear in <code>DestinationDeviceName</code>, and fields vary by protocol and logon type.</p>
+<div class="snippet"><div class="actions"><span>KQL</span><a href="queries/06-logon-names.kql" download="06-logon-names.kql">Save .kql</a><button type="button" data-copy="code-12" aria-live="polite">Copy</button></div><pre class="kusto" id="code-12"><code>IdentityLogonEvents
+| where Timestamp &gt; ago(7d)
+| where DestinationDeviceName in~ ("dc01.example.local", "dc02.example.local")
+| where isnotempty(IPAddress)
+| extend NameIsAddress = DeviceName matches regex @"^\d{1,3}(\.\d{1,3}){3}$"
+                         or DeviceName contains ":"
+| summarize Total = count(), NoName = countif(isempty(DeviceName) or NameIsAddress)
+    by DC = DestinationDeviceName, Protocol, LogonType
+| extend NoNamePct = round(100.0 * NoName / Total, 1)
+| order by Protocol asc, LogonType asc, NoNamePct desc</code></pre>
+</div><p>Rows like my NTLM example with an empty IP are outside the denominator. This is a rough check on how often I have a name to investigate. I wouldn’t call it an NNR success rate or open firewall ports on the strength of this number.</p>
+</details>
+
+<h2 id="retest"><span class="number">Section 06</span>Pick a rule you already have<a href="#retest" class="anchor" aria-label="Link to this heading">#</a></h2>
+<p>Let’s say you haven’t had an alert for ADExplorer collecting data in the last 30 days.</p>
+<p>My question is, <strong>when did you last take a snapshot yourself and see that rule fire?</strong></p>
+<p>My v2.x hunt ran just fine against the v3.x lab. No error. Zero results. On screen, that zero looks exactly like the zero you get when nobody has taken a snapshot.</p>
+<h3 id="you-can-do-this-with-one-dc">You can do this with one DC<a href="#you-can-do-this-with-one-dc" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>You don’t need two sensor versions. I’d take one detection you already rely on and do the following.</p>
+<ol type="1">
+<li><strong>Write down the exact action.</strong> In my case, an ordinary user takes a snapshot with ADExplorer. Record the source machine, account, DC, OS, sensor build, authentication method, audit settings and whether 1644 is on. Do this in a test domain or within an authorized scope. Decide where the snapshot can be stored and when you’ll delete it.</li>
+<li><strong>Run a control search.</strong> From the same machine against the same DC, send a query you know you can usually find. Search 3, <code>(objectClass=*)</code>, worked in this lab. There’s no need to enumerate a huge production domain just to get a control.</li>
+<li><strong>Give the actual test its own time window.</strong> Point ADExplorer at that DC. Record UTC times before connecting, when you start the snapshot and when the file finishes saving. Keep the control and any scripted reproductions out of that window.</li>
+<li><strong>Save the rows before applying your detection logic.</strong> Note the start and end times on the client. Allow for ingestion, run the broad query from section 3, then check the same window again later. If it’s empty, keep only the target DC and drop the whole <code>where Protocol</code> line so you can see what else came in. I waited about 20 minutes for my last v3.x snapshot check. Your delay may be different. Watch the <a href="https://learn.microsoft.com/en-us/defender-xdr/advanced-hunting-overview">Advanced Hunting result limits</a> and split by time or DC if needed.</li>
+<li><strong>Run the real KQL.</strong> For the hunt in section 2 I’d look for the initial search. If it’s a custom detection, open the rule run and the alert. Does the analyst actually get the account or device you expected them to investigate?</li>
+</ol>
+<p>Here’s where I’d look next.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">What I found</th>
+<th scope="col">What I’d check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I can’t confirm the client finished</td>
+<td>Target DC, authentication, search errors and the saved file</td>
+</tr>
+<tr>
+<td>Neither the control nor the target query is there</td>
+<td>Sensor, hunting permissions, DC, time range, ingestion delay and result limits</td>
+</tr>
+<tr>
+<td>The control is there, but the target query is missing from the raw rows</td>
+<td>Independent evidence on the DC or client. Can I see the operation anywhere else?</td>
+</tr>
+<tr>
+<td>The raw row is there, but my hunt returns zero</td>
+<td>Base DN, scope, filter representation, empty fields and join conditions</td>
+</tr>
+<tr>
+<td>The KQL matches, but the deployed rule stays quiet</td>
+<td><a href="https://learn.microsoft.com/en-us/defender-xdr/custom-detection-rules">Custom detection settings</a>, schedule, lookback, entities and run history</td>
+</tr>
+<tr>
+<td>I got an alert</td>
+<td>What triggered it? The tool, the LDAP query, the authentication or the tunnel?</td>
+</tr>
+</tbody>
+</table>
+</div><p>That last row is easy to skip. Open the alert before you mark the test as passed.</p>
+<h3 id="how-id-look-for-bulk-enumeration-from-an-unmanaged-machine">How I’d look for bulk enumeration from an unmanaged machine<a href="#how-id-look-for-bulk-enumeration-from-an-unmanaged-machine" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>“Can you write us a rule for ADExplorer?”</p>
+<p>Sure. I could match the executable name and probably catch my run on the managed endpoint in path 1. What would I catch in path 3?</p>
+<p>I’d write down the activity I actually want to find. <strong>Someone with an ordinary user’s credentials enumerates objects across the domain from an unmanaged machine.</strong> Now I have to account for the fact that I may get no logs at all from the machine running the tool.</p>
+<p>For this scenario, I’d forward event 1644 from the DC’s Directory Service log to the SIEM and build a rule for broad LDAP searches. In a lab the size of mine, here’s where I’d start.</p>
+<ol type="1">
+<li>Select incoming 1644 events with <strong><code>Entries Visited</code> of 100 or more</strong>.</li>
+<li>Prioritize whole-subtree searches from the domain root with filters that do very little to narrow the results, such as <code>(objectGUID=*)</code> and <code>(objectClass=*)</code>.</li>
+<li>Compare the activity with what’s normal for that source IP and account. Keep the DC, timestamp, source port, filter, requested attributes, <code>Entries Visited</code> and <code>Entries Returned</code> for investigation.</li>
+</ol>
+<p>That gets me a broad search. Was the machine unmanaged? Remember the gateway IP in section 5? I’d trace that session through the gateway logs by IP, port and time, then check the client against our device inventory. If I can only trace it as far as the gateway, I don’t know whether the client was managed.</p>
+<p>I’ve used 100 twice. In section 3 it was a diagnostic threshold on the DC. Here I’m picking <strong>which events already in the SIEM</strong> to investigate. Lowering the second threshold won’t bring back a query the DC never logged.</p>
+<p>Before leaving this on in production, I’d collect for a limited period on the target DC. Measure normal event volume, load on the DC and how quickly the log rolls over. Check that the searches you care about are actually present. Tune collection and detection separately.</p>
+<p>Suppose your Entra Connect server runs a broad query every few minutes. Before excluding its IP, I’d check the account, interval and requested attributes. If I compromise that server on an engagement, I can query from exactly the same IP with a different account.</p>
+<p>I can also collect a lot through smaller searches that never qualify for 1644. Search 5, looking up Domain Admins by name, didn’t make it into my 1644 events either. I haven’t measured how much of a BloodHound collection I could see this way.</p>
+<p>Finally, I’d go back to the unmanaged machine in path 3 and take another snapshot. Check the DC’s 1644, the event that reached the SIEM and the alert that came out of the rule. Then run a legitimate collection job and see if the rule can tell them apart.</p>
+<h3 id="what-i-can-say-from-these-tests">What I can say from these tests<a href="#what-i-can-say-from-these-tests" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>On the same v3.x DC, <code>(objectClass=*)</code> and <code>(objectGUID=*)</code> returned the same number of objects. Even after I repeated the test, I found only <code>(objectClass=*)</code> in <code>IdentityQueryEvents</code>. My ADExplorer hunt depended on <code>(objectGUID=*)</code>.</p>
+<p>Will that happen to your rule if you migrate tomorrow? I can’t tell you that from these tests.</p>
+<ul>
+<li>I compared separate domains with different audit and DSA configurations. I didn’t test a single DC before and after migration.</li>
+<li>An absent row in Advanced Hunting tells me very little about what the sensor processed internally. I didn’t measure the detection rate of built-in alerts.</li>
+<li>I verified 1644 on the DC. The SIEM rule is a design I’d test next. I haven’t measured its detection or false positive rates or the overhead of continuous collection at production scale.</li>
+<li>I didn’t test a large domain.</li>
+</ul>
+<h3 id="one-last-question">One last question<a href="#one-last-question" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>At a debrief I might tell you, “You didn’t detect this operation.” If the next red team engagement is a year away, that’s a long time to wait to find out whether your fix worked.</p>
+<p>For each scenario, I’d start with the record I expect to find. If I take a snapshot from an unmanaged machine tomorrow, where will your team see it?</p>
+<p>If you investigate in a SIEM, I’d check that I can find the same event there with the fields my rule needs.</p>
+<p>If the data I need is missing, I’d look for another source on the DC or endpoint, as I did with event 1644. I’d forward those events to the SIEM, write a rule for that specific activity and take the snapshot again. This time I’d follow it all the way to the alert.</p>
+<p>Once your team can rerun the test, you can work through the findings one by one and verify each fix long before I come back.</p>
+<p>And if you tell me, “We tried it. We caught ADExplorer,” check <code>ServiceSource</code> in <code>AlertInfo</code>. If it says Microsoft Defender for Endpoint, I have one more question.</p>
+<p class="point"><strong>If the machine I ran it on didn’t have MDE, what would have made you start investigating?</strong></p>
+<h2 id="appendix"><span class="number">Appendix</span>What I’d check before deploying or migrating MDI<a href="#appendix" class="anchor" aria-label="Link to this heading">#</a></h2>
+<p>These are the licensing, deployment and auditing details behind the tests. Product requirements and portal labels reflect the December 2026 version of this article. Check the linked documentation when planning a rollout, especially for preview features.</p>
+<h3 id="you-might-already-be-paying-for-mdi">You might already be paying for MDI<a href="#you-might-already-be-paying-for-mdi" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I’ve been in environments where MDE was deployed and nobody was using MDI, even though the organization already had both in the same subscription. Before putting in a purchase request, I’d check the licenses you have.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Example subscription</th>
+<th scope="col">MDE for clients</th>
+<th scope="col">MDI included?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microsoft 365 E3</td>
+<td>Plan 1</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Microsoft 365 E3 + Enterprise Mobility + Security E5</td>
+<td>Plan 1</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Microsoft 365 E3 + Microsoft Defender Suite (formerly E5 Security)</td>
+<td>Plan 2</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Microsoft 365 E5</td>
+<td>Plan 2</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table>
+</div><p>MDI is also available standalone. It’s licensed per user, so counting DCs won’t tell you how many licenses you need. Check <a href="https://learn.microsoft.com/en-us/office365/servicedescriptions/microsoft-365-service-descriptions/microsoft-365-tenantlevel-services-licensing-guidance/microsoft-defender-service-description">Microsoft’s service description</a> before drawing conclusions from an Entra ID P1 or P2 subscription.</p>
+<p>Onboarding the DC itself to full MDE is a separate licensing question. MDE Plan 1 or Plan 2 for clients doesn’t include server licensing. Check the <a href="https://learn.microsoft.com/en-us/defender-endpoint/minimum-requirements">server licensing options</a>, such as Defender for Servers Plan 1 or 2, Defender for Endpoint for servers, or Defender for Business servers where eligible.</p>
+<h3 id="which-sensor-is-on-which-server">Which sensor is on which server?<a href="#which-sensor-is-on-which-server" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I start with the list of DCs in AD and compare it with the sensor inventory in Defender. Include read-only DCs and disaster recovery sites. The portal can show discovered servers too. I still want to know which DCs are missing from that list altogether.</p>
+<p>Check AD Certificate Services (AD CS), AD Federation Services (AD FS) and Microsoft Entra Connect too. If I’m investigating certificate issuance, some of the events I need are on the certification authority (CA) that issued the certificate. A healthy sensor on a DC won’t tell me whether auditing is configured on that CA.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Check</th>
+<th scope="col">v2.x</th>
+<th scope="col">v3.x</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DC operating system</td>
+<td>Check <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/prerequisites-sensor-version-2">v2.x support</a>, particularly for Server 2016</td>
+<td>Windows Server 2019 or later with the September 2026 cumulative update or later</td>
+</tr>
+<tr>
+<td>Windows auditing</td>
+<td>Manual</td>
+<td>Automatic configuration available, otherwise manual</td>
+</tr>
+<tr>
+<td>NNR</td>
+<td>Active queries from the sensor, with reverse DNS as a secondary method</td>
+<td>Inventory and collected events</td>
+</tr>
+<tr>
+<td>Access to AD</td>
+<td>A DSA is required for certain roles and features</td>
+<td>LocalSystem</td>
+</tr>
+<tr>
+<td>AD FS, AD CS or Entra Connect on a non-DC</td>
+<td>Supported</td>
+<td>Manual activation in preview for eligible servers without an existing sensor. At least one DC in the same AD domain must run v3.x.</td>
+</tr>
+</tbody>
+</table>
+</div><p>You might have v2.x on a Server 2016 DC and v3.x everywhere else. Write down which DC actually processed each request before comparing results across a migration.</p>
+<p>There’s another wrinkle if you want to build these labs from scratch. Microsoft <a href="https://learn.microsoft.com/en-us/defender-for-identity/whats-new">announced a preview restriction</a> on new v2.x installations in new workspaces for Windows Server 2019 and later, starting in October 2026. You might not be able to recreate my exact setup.</p>
+<h3 id="a-new-v3x-deployment-versus-migrating-an-existing-sensor">A new v3.x deployment versus migrating an existing sensor<a href="#a-new-v3x-deployment-versus-migrating-an-existing-sensor" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I onboarded my v3.x DC to MDE normally, activated MDI manually in the portal and used automatic Windows audit configuration.</p>
+<p>For an eligible server without an existing sensor, Microsoft also documents a <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/activate-sensor">fresh installation path</a> using <code>DefenderForIdentityV3StandaloneOnboardingScript.cmd</code> from the portal package. Sense runs in a limited identity-only mode. You still need connectivity to MDE cloud services. This gives you neither the full MDE feature set nor a license for it.</p>
+<p>If another vendor’s EDR is on the DC, one alternative is regular MDE onboarding with Defender Antivirus in passive mode. I didn’t test product coexistence. Check the <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/deploy-sensor-v3">v3.x prerequisites</a> and both vendors’ support conditions.</p>
+<p>For an in-place migration through the portal, the target must be a DC, which can also host supported identity roles. The <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/migrate-to-sensor-v3#prerequisites">migration prerequisites</a> include sensor v2.x build <code>2.254.19112.470</code> or later, MDE deployment and a supported Windows build. Check for dependencies on VPN integration and syslog notifications first. The v3.x sensor doesn’t support those features.</p>
+<p>Here’s the order I’d use.</p>
+<ol type="1">
+<li>Inventory saved hunts, custom detections and SIEM rules that use <code>IdentityQueryEvents</code>, <code>IdentityLogonEvents</code> or <code>IdentityDirectoryEvents</code>. Run them before migration. Save both the counts and the underlying rows.</li>
+<li>Compare your audit GPOs with the settings automatic configuration covers. Keep track of any custom auditing you still need.</li>
+<li>Check that <strong>Automatically use the sensor’s local system account</strong> is selected for the action account. In <strong>Sensor Management</strong>, pick a DC marked <strong>Ready for migration</strong>. Leave v2.x in place. It continues running until v3.x is ready.</li>
+<li>Recheck sensor health and auditing. Repeat the operation against the same DC from the same device, using the same account and authentication method. Compare missing and present rows, counts, filters, device names, accounts and the alerts an analyst actually gets.</li>
+<li>Before retiring a DSA or removing firewall exceptions for NNR, check the v2.x sensors that remain and any other uses of those accounts and connections.</li>
+</ol>
+<p>The v3.x sensor gets updates through Windows Update. I’d keep these tests around and rerun them after DC updates, too. See <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/migrate-to-sensor-v3">Microsoft’s migration guide</a>.</p>
+<h3 id="the-gpo-settings-i-used-in-the-v2x-lab">The GPO settings I used in the v2.x lab<a href="#the-gpo-settings-i-used-in-the-v2x-lab" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>If you want to follow along on an English Windows Server, these are the policy names you can search for. I’ve separated what I configured in Group Policy from what <code>auditpol</code> reported on the DCs.</p>
+<p>In Group Policy Management Editor, start at <strong>Computer Configuration → Policies → Windows Settings → Security Settings</strong>.</p>
+<p>For the first table, continue to <strong>Advanced Audit Policy Configuration → Audit Policies</strong>. In my lab I selected <strong>Success</strong> and <strong>Failure</strong> for the following subcategories. Some of these subcategories only generate success events. See the <a href="https://learn.microsoft.com/en-us/defender-for-identity/deploy/configure-windows-event-collection">role-specific auditing instructions</a> for the event IDs and caveats.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Category</th>
+<th scope="col">Subcategory in Group Policy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Account Logon</td>
+<td>Audit Credential Validation</td>
+</tr>
+<tr>
+<td>Account Management</td>
+<td>Audit Computer Account Management</td>
+</tr>
+<tr>
+<td>Account Management</td>
+<td>Audit Distribution Group Management</td>
+</tr>
+<tr>
+<td>Account Management</td>
+<td>Audit Security Group Management</td>
+</tr>
+<tr>
+<td>Account Management</td>
+<td>Audit User Account Management</td>
+</tr>
+<tr>
+<td>DS Access</td>
+<td>Audit Directory Service Access</td>
+</tr>
+<tr>
+<td>DS Access</td>
+<td>Audit Directory Service Changes</td>
+</tr>
+<tr>
+<td>System</td>
+<td>Audit Security System Extension</td>
+</tr>
+</tbody>
+</table>
+</div><p>For NTLM, go back to <strong>Security Settings → Local Policies → Security Options</strong>.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Security option</th>
+<th scope="col">Lab setting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Network security: Restrict NTLM: Audit Incoming NTLM Traffic</td>
+<td>Enable auditing for all accounts</td>
+</tr>
+<tr>
+<td>Network security: Restrict NTLM: Outgoing NTLM traffic to remote servers</td>
+<td>Audit all</td>
+</tr>
+<tr>
+<td>Network security: Restrict NTLM: Audit NTLM authentication in this domain</td>
+<td>Enable all</td>
+</tr>
+</tbody>
+</table>
+</div><p>The object-level audit entry is still a separate check. That’s the <strong>Auditing</strong> tab I managed to miss in section 1.</p>
+<p>On AD CS, automatic configuration can modify an existing audit filter but won’t create one from scratch. Restart Certificate Services (<code>certsvc</code>) for changes to take effect. Check the manual steps for AD FS as well, including event auditing and verbose logging.</p>
+<h3 id="what-the-two-dcs-actually-reported">What the two DCs actually reported<a href="#what-the-two-dcs-actually-reported" class="anchor" aria-label="Link to this heading">#</a></h3>
+<p>I ran <code>auditpol /get /category:*</code> on both DCs. Here’s a selection from the Japanese output, using English subcategory names. These are the effective settings in my lab at the time of testing.</p>
+<div class="table" tabindex="0" role="region" aria-label="Scrollable data table"><table>
+<thead>
+<tr>
+<th scope="col">Audit subcategory</th>
+<th scope="col">v2.x DC</th>
+<th scope="col">v3.x DC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Credential Validation</td>
+<td>Success and Failure</td>
+<td>Success and Failure</td>
+</tr>
+<tr>
+<td>Security Group Management</td>
+<td>Success and Failure</td>
+<td>Success and Failure</td>
+</tr>
+<tr>
+<td>Directory Service Access</td>
+<td>Success and Failure</td>
+<td>Success and Failure</td>
+</tr>
+<tr>
+<td>Directory Service Changes</td>
+<td>Success and Failure</td>
+<td>Success and Failure</td>
+</tr>
+<tr>
+<td>Logon</td>
+<td>No Auditing</td>
+<td>Success and Failure</td>
+</tr>
+<tr>
+<td>Logoff</td>
+<td>No Auditing</td>
+<td>Success</td>
+</tr>
+<tr>
+<td>Special Logon</td>
+<td>No Auditing</td>
+<td>Success</td>
+</tr>
+<tr>
+<td>Kerberos Authentication Service</td>
+<td>No Auditing</td>
+<td>Success</td>
+</tr>
+<tr>
+<td>Kerberos Service Ticket Operations</td>
+<td>No Auditing</td>
+<td>Success</td>
+</tr>
+<tr>
+<td>RPC Events</td>
+<td>No Auditing</td>
+<td>Success and Failure</td>
+</tr>
+<tr>
+<td>Other Account Management Events</td>
+<td>No Auditing</td>
+<td>Success and Failure</td>
+</tr>
+</tbody>
+</table>
+</div><p>Look at <strong>Security Group Management</strong>. Same setting on both DCs. I had all three 4729s on the v3.x DC. I still couldn’t find the corresponding removals in Advanced Hunting the next day.</p>
+<p>I wouldn’t copy either column into a production baseline. Several logon and Kerberos subcategories were off on my v2.x DC. And while more were enabled on the v3.x DC, <code>auditpol</code> alone won’t tell you which ones MDI configured.</p>
+<p>For a closer look at NNR and the two sensor generations, I’d also recommend cirosec’s <em>Microsoft Defender for Identity evasions in 2026</em>, <a href="https://cirosec.de/en/news/microsoft-defender-for-identity-evasions-in-2026-part-i/">Part I</a> and <a href="https://cirosec.de/en/news/microsoft-defender-for-identity-evasions-in-2026-part-ii/">Part II</a>.</p>
+</article>
+<aside><div class="sticky"><strong>In this article</strong><nav><a href="#auditing"><small>01</small>Audit settings and the DSA</a><a href="#snapshot"><small>02</small>The snapshot hunt</a><a href="#two-queries"><small>03</small>Two queries, 249 objects</a><a href="#paths"><small>04</small>Which product alerted?</a><a href="#attribution"><small>05</small>Tracing the source</a><a href="#retest"><small>06</small>Test your own rule</a><a href="#appendix"><small>A</small>Deployment and GPOs</a></nav><a href="#top" class="top">Back to top ↑</a></div></aside>
+</div></main>
+<footer><div class="bar"><a href="../index.html">← All articles</a><a href="#top">Back to top ↑</a></div></footer>
+<dialog aria-label="Full-size image"><form method="dialog"><button aria-label="Close image">Close ×</button></form><img alt=""></dialog>
+</body></html>
