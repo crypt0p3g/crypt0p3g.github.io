@@ -24,8 +24,7 @@
     <div class="profile">
       <div>
         <div class="languages"><b>EN</b><a lang="ja" hreflang="ja" href="./ja/">日本語</a></div>
-        <h1>Ruslan Sayfiev</h1>
-        <p class="kana" lang="ja">ルスラン・サイフィエフ</p>
+        <h1>Ruslan Sayfiev <span class="kana" lang="ja">ルスラン・サイフィエフ</span></h1>
         <p>I’ve worked in security in Japan since 2013. I built and led the red team at Ierae. Today I work on red teaming and detection engineering at Fujitsu, mostly with Windows, Active Directory and Azure.</p>
         <p>I ask clients which operations they can’t afford to interrupt. Which systems keep those operations running, and who can make changes to them?</p>
         <p>Take a production server that’s isolated from employee laptops. Can the same management tool still install software on both? If so, who has access to that tool?</p>
@@ -105,14 +104,39 @@
       </ul>
     </section>
     <section class="list" aria-labelledby="disclosures">
-      <h2 id="disclosures">Selected vulnerability disclosures</h2>
-      <p>Denis Faiustov and I reported these issues together.</p>
+      <h2 id="disclosures">Vulnerabilities disclosed in 2026</h2>
       <dl>
+        <div><dt>Hitachi</dt><dd><a href="https://www.hitachi.com/products/it/software/security/info/vuls/hitachi-sec-2026-192/index.html">JP1/IT Desktop Management 2</a><span class="refs"><span>CVE-2026-129608</span></span></dd><dd><a href="https://www.hitachi.com/products/it/software/security/info/vuls/hitachi-sec-2026-118/index.html">JP1/IT Desktop Management 2 and JP1/NETM/DM</a><span class="refs"><span>CVE-2025-65115</span><span>CVE-2025-65116</span></span></dd></div>
+        <div><dt>NEC</dt><dd><a href="https://jvn.jp/en/jp/JVN89009783/index.html">WebSAM WinShare</a><span class="refs"><span>CVE-2026-113362</span><span>CVE-2026-113363</span><span>CVE-2026-113364</span></span></dd></div>
         <div><dt>Sky</dt><dd><a href="https://jvn.jp/en/jp/JVN33423625/index.html">SKYSEA Client View and SKYMEC IT Manager</a><span class="refs"><span>CVE-2026-66109</span><span>CVE-2026-68062</span><span>CVE-2026-68959</span><span>CVE-2026-68960</span></span></dd></div>
-        <div><dt>NEC</dt><dd><a href="https://jpn.nec.com/security-info/secinfo/nv26-006_en.html">WebSAM WinShare</a> <small>NEC also credits Masahiro Kawada.</small><span class="refs"><span>CVE-2026-113362</span><span>CVE-2026-113363</span><span>CVE-2026-113364</span></span></dd></div>
-        <div><dt>Hitachi</dt><dd><a href="https://www.hitachi.com/products/it/software/security/info/vuls/hitachi-sec-2026-118/index.html">JP1/IT Desktop Management 2 and JP1/NETM/DM</a><span class="refs"><span>CVE-2025-65115</span><span>CVE-2025-65116</span></span></dd></div>
         <div><dt>Microsoft</dt><dd><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-20817">Windows Error Reporting Service</a><span class="refs"><span>CVE-2026-20817</span></span></dd></div>
       </dl>
+      <p><small>Denis Faiustov and I reported these vulnerabilities together. Masahiro Kawada joined us on the WebSAM WinShare report.</small></p>
+      <details class="history" id="earlier"><summary id="archive-title">Earlier disclosures (2021–2025)</summary>
+<table aria-labelledby="archive-title"><thead><tr><th scope="col">Year</th><th scope="col">Product</th><th scope="col">CVE</th><th scope="col">References</th></tr></thead>
+<tbody aria-label="2025"><tr><td class="year">2025</td><th scope="row">MaLion / MaLionCloud Security Point</th><td><div class="refs"><span>CVE-2025-59485</span><span>CVE-2025-62691</span><span>CVE-2025-64693</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN76298784/">JVN</a></td></tr>
+<tr><td class="year"></td><th scope="row">SS1 / SS1 Cloud</th><td><div class="refs"><span>CVE-2025-46409</span><span>CVE-2025-52460</span><span>CVE-2025-53970</span><span>CVE-2025-54762</span><span>CVE-2025-54819</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN99577552/index.html">JVN</a></td></tr>
+<tr><td class="year"></td><th scope="row">PC Time Tracer</th><td><div class="refs"><span>CVE-2025-46355</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN05562338/">JVN</a></td></tr>
+<tr><td class="year"></td><th scope="row">SIOS Quick Agent</th><td><div class="refs"><span>CVE-2025-26692</span><span>CVE-2025-27937</span><span>CVE-2025-31144</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN82536398/index.html">JVN</a></td></tr><tr><td class="year"></td><th scope="row">Windows Error Reporting Service</th><td><div class="refs"><span>CVE-2025-55692</span></div></td><td class="sources"><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-55692">MSRC</a></td></tr>
+<tr><td class="year"></td><th scope="row">Windows Error Reporting Service</th><td><div class="refs"><span>CVE-2025-55694</span></div></td><td class="sources"><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-55694">MSRC</a></td></tr>
+</tbody>
+<tbody aria-label="2024"><tr><td class="year">2024</td><th scope="row">SKYSEA Client View</th><td><div class="refs"><span>CVE-2024-41139</span><span>CVE-2024-41143</span><span>CVE-2024-41726</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN84326763/index.html">JVN</a></td></tr>
+<tr><td class="year"></td><th scope="row">SKYSEA Client View</th><td><div class="refs"><span>CVE-2024-24964</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN54451757/index.html">JVN</a></td></tr>
+<tr><td class="year"></td><th scope="row">Sound Research SECOMN64 on HP systems</th><td><div class="refs"><span>CVE-2024-2208</span></div></td><td class="sources"><a href="https://support.hp.com/jp-ja/document/ish_11567256-11587864-16/hpsbhf03987">HP</a> <a href="https://speakerdeck.com/cryptopeg/active-directorykoubou">Slides</a></td></tr><tr><td class="year"></td><th scope="row">Palo Alto Networks GlobalProtect App</th><td><div class="refs"><span>CVE-2024-5908</span></div></td><td class="sources"><a href="https://security.paloaltonetworks.com/CVE-2024-5908">Palo Alto Networks</a></td></tr>
+</tbody>
+<tbody aria-label="2023"><tr><td class="year">2023</td><th scope="row">Microsoft Office</th><td><div class="refs"><span>CVE-2023-33148</span></div></td><td class="sources"><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-33148">MSRC</a> <a href="https://www.docswell.com/s/ierae/KQRMJE-ierae-night-2024-pt">Slides</a></td></tr>
+<tr><td class="year"></td><th scope="row">Azure App Service on Azure Stack Hub</th><td><div class="refs"><span>CVE-2023-21777</span></div></td><td class="sources"><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21777">MSRC</a> <a href="https://www.docswell.com/s/ierae/KQRMJE-ierae-night-2024-pt">Slides</a></td></tr>
+<tr><td class="year"></td><th scope="row">Windows Credential Manager User Interface</th><td><div class="refs"><span>CVE-2023-21726</span></div></td><td class="sources"><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2023-21726">MSRC</a> <a href="https://www.docswell.com/s/ierae/KQRMJE-ierae-night-2024-pt">Slides</a></td></tr>
+<tr><td class="year"></td><th scope="row">SS1 / Rakuraku PC Cloud</th><td><div class="refs"><span>CVE-2023-22335</span><span>CVE-2023-22336</span><span>CVE-2023-22344</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN57224029/index.html">JVN</a></td></tr></tbody>
+<tbody aria-label="2022"><tr><td class="year">2022</td><th scope="row">Windows Error Reporting</th><td><div class="refs"><span>CVE-2022-44669</span></div></td><td class="sources"><a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2022-44669">MSRC</a> <a href="https://vulnerability.circl.lu/vuln/msrc_cve-2022-44669">CIRCL</a></td></tr>
+<tr><td class="year"></td><th scope="row">Hammock AssetView</th><td><div class="refs"><span>CVE-2022-28719</span></div></td><td class="sources"><a href="https://jvn.jp/en/jp/JVN54857505/index.html">JVN</a></td></tr>
+<tr><td class="year"></td><th scope="row">ASUS MyASUS / System Diagnosis</th><td><div class="refs"><span>CVE-2022-22814</span></div></td><td class="sources"><a href="https://www.asus.com/sg/content/asus-product-security-advisory/">ASUS</a></td></tr>
+<tr><td class="year"></td><th scope="row">HP Jumpstart</th><td><div class="refs"><span>CVE-2022-1038</span></div></td><td class="sources"><a href="https://support.hp.com/bg-en/document/ish_6189329-6189528-16">HP</a></td></tr>
+<tr><td class="year"></td><th scope="row">Proofpoint ITM Windows Agent</th><td><div class="refs"><span>CVE-2022-25294</span></div></td><td class="sources"><a href="https://www.proofpoint.com/us/security/security-advisories/pfpt-sa-2022-0001">Proofpoint</a></td></tr></tbody>
+<tbody aria-label="2021"><tr><td class="year">2021</td><th scope="row">Cisco ASA / Firepower Threat Defense</th><td><div class="refs"><span>CVE-2021-40118</span></div></td><td class="sources"><a href="https://sec.cloudapps.cisco.com/security/center/content/CiscoSecurityAdvisory/cisco-sa-asafdt-webvpn-dos-KSqJAKPA">Cisco</a></td></tr>
+<tr><td class="year"></td><th scope="row">Hitachi JP1 products</th><td><div class="refs"><span>CVE-2021-29644</span><span>CVE-2021-29645</span></div></td><td class="sources"><a href="https://www.hitachi.com/en/hirt/security/acknowledgments/">Hitachi</a></td></tr>
+<tr><td class="year"></td><th scope="row">Proofpoint ITM Windows Agent</th><td><div class="refs"><span>CVE-2021-22159</span></div></td><td class="sources"><a href="https://www.proofpoint.com/us/security/security-advisories/pfpt-sa-2021-0001">Proofpoint</a></td></tr></tbody>
+</table></details>
     </section>
   </main>
   <footer><a href="../">← Home</a><a href="#top">Back to top ↑</a></footer>

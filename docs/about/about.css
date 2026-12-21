@@ -65,3 +65,33 @@ html[lang=ja] h2{font-family:system-ui,sans-serif;letter-spacing:.06em;font-size
 .list small{font-size:14px;color:var(--muted)}
 @media(min-width:811px){.jobs li:not(:last-child){padding-bottom:16px}.jobs ol{margin-top:15px}}
 @media(max-width:810px){.credentials h2{padding-bottom:10px;border-bottom:1px solid #7c9995}}
+
+.history{margin-top:10px;border-top:1px solid #7c9995}
+.history summary{cursor:pointer;color:var(--green);font-weight:600;font-size:16px;padding:16px 0}
+.history summary:hover{text-decoration:underline;text-underline-offset:4px}
+.history table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.history th,.history td{padding:13px 14px 13px 0;vertical-align:top;border-bottom:1px solid var(--line)}
+.history tr>:last-child{padding-right:0}
+.history thead th{color:var(--muted);font-size:13px;font-weight:550}
+.history tbody th{font-weight:550;color:var(--ink);width:32%}
+.history .year{font:14px/1.65 var(--mono);width:9%;color:var(--muted)}
+.history .refs{margin:0;gap:1px 13px}
+.history .sources{width:18%;font-size:14px}
+.history a{text-decoration:underline;text-decoration-color:#9ebfba}
+.history a:hover{text-decoration-color:currentColor}
+.history .sources a{display:inline-block;margin-right:10px}
+.history tbody+tbody tr:first-child>*{border-top:1px solid #7c9995}
+@media(max-width:800px){
+.history table,.history tbody{display:block}
+.history thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.history tbody tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 0;padding:14px 0;border-bottom:1px solid var(--line)}
+.history tbody tr>*:not(.year){grid-column:2}
+.history tbody tr>*:is(th,td){width:auto;padding:0;border:none}
+.history .year{font-size:13px}
+.history .sources{margin-top:3px}
+}
+
+.profile h1{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;font:600 24px/1.38 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.025em;margin:0 0 16px}
+.profile h1 .kana{font:400 15px/1.6 system-ui,sans-serif;color:var(--muted);letter-spacing:.02em;margin:0}
+#disclosures+dl dd+dd{grid-column:2;margin-top:12px}
+@media(max-width:650px){#disclosures+dl dd+dd{margin-top:15px}}
